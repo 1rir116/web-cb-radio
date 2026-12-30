@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web CB Radio</title>
+  <style>
+    body { background: #1a1a1a; color: #0f0; font-family: monospace; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+    .radio { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 20px; width: 320px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.8); }
+    .display { background: #0a1f0a; border: 2px solid #0f0; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
+    select { width: 100%; padding: 10px; background: #111; color: #0f0; border: 1px solid #0f0; font-family: monospace; font-size: 16px; margin-bottom: 15px; }
+    .ptt { width: 140px; height: 140px; border-radius: 50%; background: #900; color: #fff; border: 6px solid #500; font-size: 18px; font-weight: bold; cursor: pointer; user-select: none; }
+    .ptt:active, .ptt.tx { background: #f00; box-shadow: 0 0 20px #f00; }
+    .ptt:disabled { background: #444; border-color: #333; color: #888; cursor: not-allowed; }
+    .status { font-size: 14px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="radio">
+    <div class="display">
+      <div id="ch-title">SELEZIONA CANALE</div>
+      <div class="status" id="status">STANDBY</div>
+    </div>
+
+    <select id="channel-select">
+      <option value="1">CH 1 - Simplex</option>
+      <option value="2">CH 2 - Simplex</option>
+      <option value="3">CH 3 - Simplex</option>
+      <option value="4">CH 4 - Multiplex (Full Duplex)</option>
+      <option value="5">CH 5 - Multiplex (Full Duplex)</option>
+    </select>
+
+    <button id="ptt-btn" class="ptt">PREMI PER<br>PARLARE</button>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const peers = {};
+    let localStream;
+    let currentMode = 'simplex';
+
+    const select = document.getElementById('channel-select');
+    const pttBtn = document.getElementById('ptt-btn');
+    const statusEl = document.getElementById('status');
+    const titleEl = document.getElementById('ch-title');
+
+    // Inizializza microfono (mutato di default fino a pressione PTT)
+    async function initAudio() {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      localStream.getAudioTracks()[0].enabled = false;
+      joinChannel(select.value);
+    }
+
+    function joinChannel(chId) {
+      Object.values(peers).forEach(pc => pc.close());
+      for (let k in peers) delete peers[k];
+      socket.emit('join-channel', chId);
+    }
+
+    select.addEventListener('change', () => joinChannel(select.value));
+
+    socket.on('channel-info', (info) => {
+      currentMode = info.mode;
+      titleEl.textContent = info.name;
+      updateSimplexState(info.speaker);
+    });
+
+    socket.on('channel-status', ({ speaker }) => updateSimplexState(speaker));
+
+    function updateSimplexState(speaker) {
+      if (currentMode === 'multiplex') {
+        pttBtn.disabled = false;
+        statusEl.textContent = 'CANALE MULTIPLEX LIBERO';
+        return;
+      }
+      if (!speaker) {
+        pttBtn.disabled = false;
+        statusEl.textContent = 'FREQUENZA LIBERA';
+      } else if (speaker === socket.id) {
+        pttBtn.disabled = false;
+        statusEl.textContent = 'TX IN CORSO...';
+      } else {
+        pttBtn.disabled = true;
+        statusEl.textContent = 'RX - CANALE OCCUPATO';
+      }
+    }
+
+    // Controlli PTT (Mouse e Touch)
+    function startTx() {
+      if (pttBtn.disabled) return;
+      socket.emit('start-talking');
+      localStream.getAudioTracks()[0].enabled = true;
+      pttBtn.classList.add('tx');
+      if (currentMode === 'multiplex') statusEl.textContent = 'TX/RX MULTIPLEX ATTIVO';
+    }
+
+    function stopTx() {
+      socket.emit('stop-talking');
+      if (localStream) localStream.getAudioTracks()[0].enabled = false;
+      pttBtn.classList.remove('tx');
+      if (currentMode === 'multiplex') statusEl.textContent = 'CANALE MULTIPLEX LIBERO';
+    }
+
+    pttBtn.addEventListener('mousedown', startTx);
+    pttBtn.addEventListener('mouseup', stopTx);
+    pttBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startTx(); });
+    pttBtn.addEventListener('touchend', stopTx);
+
+    // Gestione connessioni WebRTC
+    function createPeer(peerId, initiator) {
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:google.com' }] });
+      peers[peerId] = pc;
+      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate) socket.emit('signal', { to: peerId, data: { candidate: e.candidate } });
+      };
+
+      pc.ontrack = (e) => {
+        const audio = document.createElement('audio');
+        audio.srcObject = e.streams[0];
+        audio.autoplay = true;
+      };
+
+      if (initiator) {
+        pc.createOffer().then(offer => pc.setLocalDescription(offer))
+          .then(() => socket.emit('signal', { to: peerId, data: { sdp: pc.localDescription } }));
+      }
+      return pc;
+    }
+
+    socket.on('user-joined', (peerId) => createPeer(peerId, true));
+    socket.on('user-left', (peerId) => { if (peers[peerId]) { peers[peerId].close(); delete peers[peerId]; } });
+
+    socket.on('signal', async ({ from, data }) => {
+      const pc = peers[from] || createPeer(from, false);
+      if (data.sdp) {
+        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        if (data.sdp.type === 'offer') {
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          socket.emit('signal', { to: from, data: { sdp: pc.localDescription } });
+        }
+      } else if (data.candidate) {
+        await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+      }
+    });
+
+    initAudio();
+  </script>
+</body>
+</html>
