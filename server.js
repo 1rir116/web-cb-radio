@@ -4,11 +4,12 @@ const { Server } = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, {
+  maxHttpBufferSize: 1e6 // Permette pacchetti audio fluidi
+});
 
 app.use(express.static('public'));
 
-// Configurazione canali: 1-3 Simplex, 4-5 Multiplex
 const channels = {
   1: { name: 'CH 1 - Emergenza (Simplex)', mode: 'simplex', speaker: null },
   2: { name: 'CH 2 - Camionisti (Simplex)', mode: 'simplex', speaker: null },
@@ -27,16 +28,13 @@ io.on('connection', (socket) => {
         channels[currentChannel].speaker = null;
         io.to(`ch-${currentChannel}`).emit('channel-status', { speaker: null });
       }
-      socket.to(`ch-${currentChannel}`).emit('user-left', socket.id);
     }
 
     currentChannel = channelId;
     socket.join(`ch-${channelId}`);
     socket.emit('channel-info', channels[channelId]);
-    socket.to(`ch-${channelId}`).emit('user-joined', socket.id);
   });
 
-  // Richiesta di parlare (PTT)
   socket.on('start-talking', () => {
     if (!currentChannel) return;
     const ch = channels[currentChannel];
@@ -46,9 +44,6 @@ io.on('connection', (socket) => {
         ch.speaker = socket.id;
         io.to(`ch-${currentChannel}`).emit('channel-status', { speaker: socket.id });
       }
-    } else {
-      // In multiplex tutti possono parlare liberamente
-      socket.emit('can-talk', true);
     }
   });
 
@@ -62,9 +57,13 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Segnalazione WebRTC
-  socket.on('signal', ({ to, data }) => {
-    io.to(to).emit('signal', { from: socket.id, data });
+  // Inoltro diretto dell'audio via HTTPS/WebSocket (aggira firewall aziendali)
+  socket.on('audio-data', (audioChunk) => {
+    if (!currentChannel) return;
+    const ch = channels[currentChannel];
+    if (ch.mode === 'multiplex' || ch.speaker === socket.id) {
+      socket.to(`ch-${currentChannel}`).emit('audio-data', audioChunk);
+    }
   });
 
   socket.on('disconnect', () => {
@@ -72,11 +71,9 @@ io.on('connection', (socket) => {
       channels[currentChannel].speaker = null;
       io.to(`ch-${currentChannel}`).emit('channel-status', { speaker: null });
     }
-    if (currentChannel) {
-      socket.to(`ch-${currentChannel}`).emit('user-left', socket.id);
-    }
   });
 });
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log(`CB Server attivo sulla porta ${PORT}`));
+
