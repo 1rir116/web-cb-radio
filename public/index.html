@@ -10,6 +10,18 @@
     .radio { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 20px; width: 320px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.8); }
     .display { background: #0a1f0a; border: 2px solid #0f0; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
     select { width: 100%; padding: 10px; background: #111; color: #0f0; border: 1px solid #0f0; font-family: monospace; font-size: 16px; margin-bottom: 15px; }
+    
+    /* Stile Slider PTT / LOCK */
+    .mode-switch { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; font-size: 13px; background: #222; padding: 8px; border-radius: 6px; border: 1px solid #444; }
+    .switch { position: relative; display: inline-block; width: 48px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #444; transition: .2s; border-radius: 24px; border: 1px solid #0f0; }
+    .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: #0f0; transition: .2s; border-radius: 50%; }
+    input:checked + .slider { background-color: #500; border-color: #f00; }
+    input:checked + .slider:before { transform: translateX(24px); background-color: #f00; }
+    .label-active { color: #0f0; font-weight: bold; }
+    .label-lock-active { color: #f44; font-weight: bold; }
+
     .ptt { width: 140px; height: 140px; border-radius: 50%; background: #900; color: #fff; border: 6px solid #500; font-size: 18px; font-weight: bold; cursor: pointer; user-select: none; touch-action: manipulation; }
     .ptt:active, .ptt.tx { background: #f00; box-shadow: 0 0 20px #f00; }
     .ptt:disabled { background: #444; border-color: #333; color: #888; cursor: not-allowed; }
@@ -36,6 +48,15 @@
         <option value="5">CH 5 - Multiplex (Full Duplex)</option>
       </select>
 
+      <div class="mode-switch">
+        <span id="lbl-hold" class="label-active">PTT (TIENI)</span>
+        <label class="switch">
+          <input type="checkbox" id="lock-mode">
+          <span class="slider"></span>
+        </label>
+        <span id="lbl-lock" style="color: #888;">LOCK (BLOCCO)</span>
+      </div>
+
       <button id="ptt-btn" class="ptt">PREMI PER<br>PARLARE</button>
     </div>
 
@@ -55,6 +76,9 @@
     const powerBtn = document.getElementById('power-btn');
     const controls = document.getElementById('controls');
     const select = document.getElementById('channel-select');
+    const lockToggle = document.getElementById('lock-mode');
+    const lblHold = document.getElementById('lbl-hold');
+    const lblLock = document.getElementById('lbl-lock');
     const pttBtn = document.getElementById('ptt-btn');
     const statusEl = document.getElementById('status');
     const titleEl = document.getElementById('ch-title');
@@ -75,7 +99,6 @@
         processor.onaudioprocess = (e) => {
           if (!isTransmitting) return;
           const input = e.inputBuffer.getChannelData(0);
-          // Comprime in Int16 per banda minima (32 KB/s)
           const pcm16 = new Int16Array(input.length);
           for (let i = 0; i < input.length; i++) {
             let s = Math.max(-1, Math.min(1, input[i]));
@@ -95,7 +118,6 @@
       }
     });
 
-    // Ricezione e riproduzione immediata dei pacchetti audio
     socket.on('audio-data', (arrayBuffer) => {
       if (!audioCtx) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -119,7 +141,28 @@
       nextPlayTime += buffer.duration;
     });
 
-    select.addEventListener('change', () => socket.emit('join-channel', select.value));
+    // Gestione cambio stato dello slider PTT / LOCK
+    lockToggle.addEventListener('change', () => {
+      if (isTransmitting) stopTx();
+      if (lockToggle.checked) {
+        lblHold.style.color = '#888';
+        lblHold.classList.remove('label-active');
+        lblLock.style.color = '#f44';
+        lblLock.classList.add('label-lock-active');
+        pttBtn.innerHTML = 'CLICCA PER<br>BLOCCO TX';
+      } else {
+        lblHold.style.color = '#0f0';
+        lblHold.classList.add('label-active');
+        lblLock.style.color = '#888';
+        lblLock.classList.remove('label-lock-active');
+        pttBtn.innerHTML = 'PREMI PER<br>PARLARE';
+      }
+    });
+
+    select.addEventListener('change', () => {
+      if (isTransmitting) stopTx();
+      socket.emit('join-channel', select.value);
+    });
 
     socket.on('channel-info', (info) => {
       currentMode = info.mode;
@@ -132,7 +175,7 @@
     function updateSimplexState(speaker) {
       if (currentMode === 'multiplex') {
         pttBtn.disabled = false;
-        statusEl.textContent = 'CANALE MULTIPLEX LIBERO';
+        if (!isTransmitting) statusEl.textContent = 'CANALE MULTIPLEX LIBERO';
         return;
       }
       if (!speaker) {
@@ -150,28 +193,50 @@
     }
 
     function startTx() {
-      if (pttBtn.disabled || !audioCtx) return;
+      if (pttBtn.disabled || !audioCtx || isTransmitting) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
       socket.emit('start-talking');
       isTransmitting = true;
       pttBtn.classList.add('tx');
+      if (lockToggle.checked) pttBtn.innerHTML = 'TX BLOCCATA<br>(CLICCA STOP)';
       if (currentMode === 'multiplex') statusEl.textContent = 'TX/RX MULTIPLEX ATTIVO';
     }
 
     function stopTx() {
+      if (!isTransmitting) return;
       socket.emit('stop-talking');
       isTransmitting = false;
       pttBtn.classList.remove('tx');
+      if (lockToggle.checked) pttBtn.innerHTML = 'CLICCA PER<br>BLOCCO TX';
       if (currentMode === 'multiplex') statusEl.textContent = 'CANALE MULTIPLEX LIBERO';
     }
 
-    pttBtn.addEventListener('mousedown', startTx);
-    pttBtn.addEventListener('mouseup', stopTx);
-    pttBtn.addEventListener('mouseleave', stopTx);
-    pttBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startTx(); });
-    pttBtn.addEventListener('touchend', (e) => { e.preventDefault(); stopTx(); });
+    // Eventi per modalità PTT (tieni premuto)
+    pttBtn.addEventListener('mousedown', () => { if (!lockToggle.checked) startTx(); });
+    pttBtn.addEventListener('mouseup', () => { if (!lockToggle.checked) stopTx(); });
+    pttBtn.addEventListener('mouseleave', () => { if (!lockToggle.checked) stopTx(); });
+    pttBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (lockToggle.checked) {
+        isTransmitting ? stopTx() : startTx();
+      } else {
+        startTx();
+      }
+    });
+    pttBtn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      if (!lockToggle.checked) stopTx();
+    });
+
+    // Evento click per modalità LOCK su PC
+    pttBtn.addEventListener('click', () => {
+      if (lockToggle.checked) {
+        isTransmitting ? stopTx() : startTx();
+      }
+    });
   </script>
 </body>
 </html>
+
 
 
