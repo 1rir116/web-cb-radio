@@ -44,14 +44,13 @@
     </div>
   </div>
 
-  <div id="audio-container" style="display:none;"></div>
-
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
-    const peers = {};
-    let localStream;
+    let audioCtx;
+    let isTransmitting = false;
     let currentMode = 'simplex';
+    let nextPlayTime = 0;
 
     const powerBtn = document.getElementById('power-btn');
     const controls = document.getElementById('controls');
@@ -59,50 +58,68 @@
     const pttBtn = document.getElementById('ptt-btn');
     const statusEl = document.getElementById('status');
     const titleEl = document.getElementById('ch-title');
-    const audioContainer = document.getElementById('audio-container');
 
-    // Configurazione STUN + TURN gratuito per attraversare reti 4G/5G e Wi-Fi
-    const iceConfig = {
-      iceServers: [
-        { urls: 'stun:google.com' },
-        { urls: 'stun:google.com' },
-        {
-          urls: 'turn:openrelay.metered.ca:80',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        },
-        {
-          urls: 'turn:openrelay.metered.ca:443',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        }
-      ]
-    };
-
-    // Accensione manuale per sbloccare l'audio su smartphone e browser
     powerBtn.addEventListener('click', async () => {
       try {
-        localStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true },
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
           video: false
         });
-        localStream.getAudioTracks()[0].enabled = false;
+
+        const source = audioCtx.createMediaStreamSource(stream);
+        const processor = audioCtx.createScriptProcessor(2048, 1, 1);
+
+        processor.onaudioprocess = (e) => {
+          if (!isTransmitting) return;
+          const input = e.inputBuffer.getChannelData(0);
+          // Comprime in Int16 per banda minima (32 KB/s)
+          const pcm16 = new Int16Array(input.length);
+          for (let i = 0; i < input.length; i++) {
+            let s = Math.max(-1, Math.min(1, input[i]));
+            pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+          }
+          socket.emit('audio-data', pcm16.buffer);
+        };
+
+        source.connect(processor);
+        processor.connect(audioCtx.destination);
+
         powerBtn.style.display = 'none';
         controls.style.display = 'block';
-        joinChannel(select.value);
+        socket.emit('join-channel', select.value);
       } catch (err) {
-        alert('Errore microfono: assicurati di aver dato i permessi nel browser.');
+        alert('Errore microfono: verifica i permessi del browser.');
       }
     });
 
-    function joinChannel(chId) {
-      Object.values(peers).forEach(pc => pc.close());
-      for (let k in peers) delete peers[k];
-      audioContainer.innerHTML = '';
-      socket.emit('join-channel', chId);
-    }
+    // Ricezione e riproduzione immediata dei pacchetti audio
+    socket.on('audio-data', (arrayBuffer) => {
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
 
-    select.addEventListener('change', () => joinChannel(select.value));
+      const pcm16 = new Int16Array(arrayBuffer);
+      const float32 = new Float32Array(pcm16.length);
+      for (let i = 0; i < pcm16.length; i++) {
+        float32[i] = pcm16[i] / (pcm16[i] < 0 ? 0x8000 : 0x7FFF);
+      }
+
+      const buffer = audioCtx.createBuffer(1, float32.length, 16000);
+      buffer.getChannelData(0).set(float32);
+
+      const source = audioCtx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+      if (nextPlayTime < now) nextPlayTime = now;
+      source.start(nextPlayTime);
+      nextPlayTime += buffer.duration;
+    });
+
+    select.addEventListener('change', () => socket.emit('join-channel', select.value));
 
     socket.on('channel-info', (info) => {
       currentMode = info.mode;
@@ -126,21 +143,24 @@
         statusEl.textContent = 'TX IN CORSO...';
       } else {
         pttBtn.disabled = true;
+        isTransmitting = false;
+        pttBtn.classList.remove('tx');
         statusEl.textContent = 'RX - CANALE OCCUPATO';
       }
     }
 
     function startTx() {
-      if (pttBtn.disabled || !localStream) return;
+      if (pttBtn.disabled || !audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
       socket.emit('start-talking');
-      localStream.getAudioTracks()[0].enabled = true;
+      isTransmitting = true;
       pttBtn.classList.add('tx');
       if (currentMode === 'multiplex') statusEl.textContent = 'TX/RX MULTIPLEX ATTIVO';
     }
 
     function stopTx() {
       socket.emit('stop-talking');
-      if (localStream) localStream.getAudioTracks()[0].enabled = false;
+      isTransmitting = false;
       pttBtn.classList.remove('tx');
       if (currentMode === 'multiplex') statusEl.textContent = 'CANALE MULTIPLEX LIBERO';
     }
@@ -150,64 +170,8 @@
     pttBtn.addEventListener('mouseleave', stopTx);
     pttBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startTx(); });
     pttBtn.addEventListener('touchend', (e) => { e.preventDefault(); stopTx(); });
-
-    function createPeer(peerId, initiator) {
-      const pc = new RTCPeerConnection(iceConfig);
-      peers[peerId] = pc;
-      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
-
-      pc.onicecandidate = (e) => {
-        if (e.candidate) socket.emit('signal', { to: peerId, data: { candidate: e.candidate } });
-      };
-
-      pc.ontrack = (e) => {
-        let audio = document.getElementById('audio-' + peerId);
-        if (!audio) {
-          audio = document.createElement('audio');
-          audio.id = 'audio-' + peerId;
-          audio.autoplay = true;
-          audio.playsInline = true;
-          audioContainer.appendChild(audio);
-        }
-        audio.srcObject = e.streams[0];
-        audio.play().catch(err => console.log('Autoplay bloccato:', err));
-      };
-
-      if (initiator) {
-        pc.createOffer().then(offer => pc.setLocalDescription(offer))
-          .then(() => socket.emit('signal', { to: peerId, data: { sdp: pc.localDescription } }));
-      }
-      return pc;
-    }
-
-    socket.on('user-joined', (peerId) => {
-      if (localStream) createPeer(peerId, true);
-    });
-
-    socket.on('user-left', (peerId) => {
-      if (peers[peerId]) {
-        peers[peerId].close();
-        delete peers[peerId];
-      }
-      const audio = document.getElementById('audio-' + peerId);
-      if (audio) audio.remove();
-    });
-
-    socket.on('signal', async ({ from, data }) => {
-      if (!localStream) return;
-      const pc = peers[from] || createPeer(from, false);
-      if (data.sdp) {
-        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
-        if (data.sdp.type === 'offer') {
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          socket.emit('signal', { to: from, data: { sdp: pc.localDescription } });
-        }
-      } else if (data.candidate) {
-        await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
-      }
-    });
   </script>
 </body>
 </html>
+
 
