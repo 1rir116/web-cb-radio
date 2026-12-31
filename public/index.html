@@ -3,39 +3,48 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="robots" content="noindex, nofollow">
-  <title>Web RADIO Connetion - IU4DKN</title>
+  <meta name="robots" content="noindex, nofollow">
+  <title>Web CB Radio - IU4DKN</title>
   <style>
     body { background: #1a1a1a; color: #0f0; font-family: monospace; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
     .radio { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 20px; width: 320px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.8); }
     .display { background: #0a1f0a; border: 2px solid #0f0; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
     select { width: 100%; padding: 10px; background: #111; color: #0f0; border: 1px solid #0f0; font-family: monospace; font-size: 16px; margin-bottom: 15px; }
-    .ptt { width: 140px; height: 140px; border-radius: 50%; background: #900; color: #fff; border: 6px solid #500; font-size: 18px; font-weight: bold; cursor: pointer; user-select: none; }
+    .ptt { width: 140px; height: 140px; border-radius: 50%; background: #900; color: #fff; border: 6px solid #500; font-size: 18px; font-weight: bold; cursor: pointer; user-select: none; touch-action: manipulation; }
     .ptt:active, .ptt.tx { background: #f00; box-shadow: 0 0 20px #f00; }
     .ptt:disabled { background: #444; border-color: #333; color: #888; cursor: not-allowed; }
+    .power-btn { width: 100%; padding: 14px; background: #0a0; color: #000; border: none; border-radius: 6px; font-family: monospace; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 15px; }
     .status { font-size: 14px; margin-top: 8px; }
+    .credits { margin-top: 18px; font-size: 12px; color: #0a0; border-top: 1px solid #333; padding-top: 10px; }
   </style>
 </head>
 <body>
   <div class="radio">
     <div class="display">
-      <div id="ch-title">SELEZIONA CANALE</div>
-      <div class="status" id="status">STANDBY</div>
+      <div id="ch-title">RADIO SPENTA</div>
+      <div class="status" id="status">PREMI ACCENDI PER INIZIARE</div>
     </div>
 
-    <select id="channel-select">
-      <option value="1">CH 1 - Simplex</option>
-      <option value="2">CH 2 - Simplex</option>
-      <option value="3">CH 3 - Simplex</option>
-      <option value="4">CH 4 - Multiplex (Full Duplex)</option>
-      <option value="5">CH 5 - Multiplex (Full Duplex)</option>
-    </select>
+    <button id="power-btn" class="power-btn">⚡ ACCENDI RADIO</button>
 
-    <button id="ptt-btn" class="ptt">PREMI PER<br>PARLARE</button>
-     <div style="margin-top: 18px; font-size: 12px; color: #0a0; border-top: 1px solid #333; padding-top: 10px;">
+    <div id="controls" style="display: none;">
+      <select id="channel-select">
+        <option value="1">CH 1 - Simplex</option>
+        <option value="2">CH 2 - Simplex</option>
+        <option value="3">CH 3 - Simplex</option>
+        <option value="4">CH 4 - Multiplex (Full Duplex)</option>
+        <option value="5">CH 5 - Multiplex (Full Duplex)</option>
+      </select>
+
+      <button id="ptt-btn" class="ptt">PREMI PER<br>PARLARE</button>
+    </div>
+
+    <div class="credits">
       Realizzato da <strong>Riccardo Galliera</strong> — Stazione <strong>IU4DKN</strong>
     </div>
   </div>
+
+  <div id="audio-container" style="display:none;"></div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
@@ -44,21 +53,52 @@
     let localStream;
     let currentMode = 'simplex';
 
+    const powerBtn = document.getElementById('power-btn');
+    const controls = document.getElementById('controls');
     const select = document.getElementById('channel-select');
     const pttBtn = document.getElementById('ptt-btn');
     const statusEl = document.getElementById('status');
     const titleEl = document.getElementById('ch-title');
+    const audioContainer = document.getElementById('audio-container');
 
-    // Inizializza microfono (mutato di default fino a pressione PTT)
-    async function initAudio() {
-      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-      localStream.getAudioTracks()[0].enabled = false;
-      joinChannel(select.value);
-    }
+    // Configurazione STUN + TURN gratuito per attraversare reti 4G/5G e Wi-Fi
+    const iceConfig = {
+      iceServers: [
+        { urls: 'stun:google.com' },
+        { urls: 'stun:google.com' },
+        {
+          urls: 'turn:openrelay.metered.ca:80',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: 'turn:openrelay.metered.ca:443',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        }
+      ]
+    };
+
+    // Accensione manuale per sbloccare l'audio su smartphone e browser
+    powerBtn.addEventListener('click', async () => {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true },
+          video: false
+        });
+        localStream.getAudioTracks()[0].enabled = false;
+        powerBtn.style.display = 'none';
+        controls.style.display = 'block';
+        joinChannel(select.value);
+      } catch (err) {
+        alert('Errore microfono: assicurati di aver dato i permessi nel browser.');
+      }
+    });
 
     function joinChannel(chId) {
       Object.values(peers).forEach(pc => pc.close());
       for (let k in peers) delete peers[k];
+      audioContainer.innerHTML = '';
       socket.emit('join-channel', chId);
     }
 
@@ -90,9 +130,8 @@
       }
     }
 
-    // Controlli PTT (Mouse e Touch)
     function startTx() {
-      if (pttBtn.disabled) return;
+      if (pttBtn.disabled || !localStream) return;
       socket.emit('start-talking');
       localStream.getAudioTracks()[0].enabled = true;
       pttBtn.classList.add('tx');
@@ -108,12 +147,12 @@
 
     pttBtn.addEventListener('mousedown', startTx);
     pttBtn.addEventListener('mouseup', stopTx);
+    pttBtn.addEventListener('mouseleave', stopTx);
     pttBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startTx(); });
-    pttBtn.addEventListener('touchend', stopTx);
+    pttBtn.addEventListener('touchend', (e) => { e.preventDefault(); stopTx(); });
 
-    // Gestione connessioni WebRTC
     function createPeer(peerId, initiator) {
-      const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:google.com' }] });
+      const pc = new RTCPeerConnection(iceConfig);
       peers[peerId] = pc;
       localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
 
@@ -122,9 +161,16 @@
       };
 
       pc.ontrack = (e) => {
-        const audio = document.createElement('audio');
+        let audio = document.getElementById('audio-' + peerId);
+        if (!audio) {
+          audio = document.createElement('audio');
+          audio.id = 'audio-' + peerId;
+          audio.autoplay = true;
+          audio.playsInline = true;
+          audioContainer.appendChild(audio);
+        }
         audio.srcObject = e.streams[0];
-        audio.autoplay = true;
+        audio.play().catch(err => console.log('Autoplay bloccato:', err));
       };
 
       if (initiator) {
@@ -134,10 +180,21 @@
       return pc;
     }
 
-    socket.on('user-joined', (peerId) => createPeer(peerId, true));
-    socket.on('user-left', (peerId) => { if (peers[peerId]) { peers[peerId].close(); delete peers[peerId]; } });
+    socket.on('user-joined', (peerId) => {
+      if (localStream) createPeer(peerId, true);
+    });
+
+    socket.on('user-left', (peerId) => {
+      if (peers[peerId]) {
+        peers[peerId].close();
+        delete peers[peerId];
+      }
+      const audio = document.getElementById('audio-' + peerId);
+      if (audio) audio.remove();
+    });
 
     socket.on('signal', async ({ from, data }) => {
+      if (!localStream) return;
       const pc = peers[from] || createPeer(from, false);
       if (data.sdp) {
         await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
@@ -150,8 +207,7 @@
         await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
       }
     });
-
-    initAudio();
   </script>
 </body>
 </html>
+
