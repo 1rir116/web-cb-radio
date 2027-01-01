@@ -6,8 +6,11 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Web CB Radio - IU4DKN</title>
   <style>
-    body { background: #1a1a1a; color: #0f0; font-family: monospace; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-    .radio { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 20px; width: 320px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.8); }
+    body { background: #1a1a1a; color: #0f0; font-family: monospace; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; box-sizing: border-box; }
+    .station-wrapper { display: flex; gap: 16px; align-items: stretch; flex-wrap: wrap; justify-content: center; }
+    
+    /* Pannello Radio Principale */
+    .radio { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 20px; width: 320px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.8); box-sizing: border-box; }
     .display { background: #0a1f0a; border: 2px solid #0f0; padding: 15px; border-radius: 6px; margin-bottom: 16px; }
     select { width: 100%; padding: 10px; background: #111; color: #0f0; border: 1px solid #0f0; font-family: monospace; font-size: 16px; margin-bottom: 14px; }
     
@@ -20,7 +23,7 @@
     .led.yellow.on { background: #ff0; box-shadow: 0 0 6px #ff0; }
     .led.red.on { background: #f00; box-shadow: 0 0 8px #f00; }
 
-    /* Stile Slider PTT / LOCK */
+    /* Slider PTT / LOCK */
     .mode-switch { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; font-size: 13px; background: #222; padding: 8px; border-radius: 6px; border: 1px solid #444; }
     .switch { position: relative; display: inline-block; width: 48px; height: 24px; }
     .switch input { opacity: 0; width: 0; height: 0; }
@@ -37,56 +40,92 @@
     .power-btn { width: 100%; padding: 14px; background: #0a0; color: #000; border: none; border-radius: 6px; font-family: monospace; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 15px; }
     .status { font-size: 14px; margin-top: 8px; }
     .credits { margin-top: 18px; font-size: 12px; color: #0a0; border-top: 1px solid #333; padding-top: 10px; }
+
+    /* Pannello Scanner Canali Affiancato */
+    .scanner-panel { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 18px; width: 230px; box-shadow: 0 10px 25px rgba(0,0,0,0.8); display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; }
+    .scanner-title { background: #0a1f0a; border: 2px solid #0f0; border-radius: 6px; padding: 10px; text-align: center; font-size: 14px; font-weight: bold; margin-bottom: 14px; }
+    .channels-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .ch-box { background: #161616; border: 2px solid #444; border-radius: 6px; padding: 8px 6px; text-align: center; cursor: pointer; transition: all 0.15s; user-select: none; }
+    .ch-box:hover { border-color: #0a0; }
+    .ch-box .ch-num { font-size: 14px; font-weight: bold; color: #0f0; }
+    .ch-box .ch-type { font-size: 10px; color: #888; margin-top: 2px; }
+    
+    /* Canale attualmente sintonizzato */
+    .ch-box.selected { border-color: #0f0; background: #0d260d; }
+    
+    /* Canale illuminato quando qualcuno sta parlando */
+    .ch-box.talking { background: #700; border-color: #f00; box-shadow: 0 0 12px #f00; }
+    .ch-box.talking .ch-num { color: #fff; }
+    .ch-box.talking .ch-type { color: #fcc; font-weight: bold; }
+
+    .scanner-legend { margin-top: 14px; padding-top: 10px; border-top: 1px solid #333; font-size: 11px; color: #aaa; text-align: left; line-height: 1.5; }
+    .dot-tx { display: inline-block; width: 8px; height: 8px; background: #f00; box-shadow: 0 0 5px #f00; border-radius: 50%; margin-right: 5px; }
+    .dot-sel { display: inline-block; width: 8px; height: 8px; border: 1px solid #0f0; background: #0d260d; margin-right: 5px; }
   </style>
 </head>
 <body>
-  <div class="radio">
-    <div class="display">
-      <div id="ch-title">RADIO SPENTA</div>
-      <div class="status" id="status">PREMI ACCENDI PER INIZIARE</div>
-    </div>
+  <div class="station-wrapper">
+    <!-- FINESTRA 1: APPARATO RADIO -->
+    <div class="radio">
+      <div class="display">
+        <div id="ch-title">RADIO SPENTA</div>
+        <div class="status" id="status">PREMI ACCENDI PER INIZIARE</div>
+      </div>
 
-    <button id="power-btn" class="power-btn">⚡ ACCENDI RADIO</button>
+      <button id="power-btn" class="power-btn">⚡ ACCENDI RADIO</button>
 
-    <div id="controls" style="display: none;">
-      <select id="channel-select">
-        <option value="1">CH 1 - Emissione (Simplex)</option>
-        <option value="2">CH 2 - Simplex</option>
-        <option value="3">CH 3 - Simplex</option>
-        <option value="4">CH 4 - Simplex</option>
-        <option value="5">CH 5 - Simplex</option>
-        <option value="6">CH 6 - Simplex</option>
-        <option value="7">CH 7 - Simplex</option>
-        <option value="8">CH 8 - Simplex</option>
-        <option value="9">CH 9 - (Simplex</option>
-        <option value="10">CH 10 - Simplex</option>
-        <option value="11">CH 11 - Emissione Multiplex (Full Duplex)</option>
-        <option value="12">CH 12 - Multiplex (Full Duplex)</option>
-        <option value="13">CH 13 - Multiplex (Full Duplex)</option>
-      </select>
+      <div id="controls" style="display: none;">
+        <select id="channel-select">
+          <option value="1">CH 1 - Simplex</option>
+          <option value="2">CH 2 - Simplex</option>
+          <option value="3">CH 3 - Simplex</option>
+          <option value="4">CH 4 - Simplex</option>
+          <option value="5">CH 5 - Simplex</option>
+          <option value="6">CH 6 - Simplex</option>
+          <option value="7">CH 7 - Simplex</option>
+          <option value="8">CH 8 - Simplex</option>
+          <option value="9">CH 9 - Simplex</option>
+          <option value="10">CH 10 - Simplex</option>
+          <option value="11">CH 11 - Multiplex (Full Duplex)</option>
+          <option value="12">CH 12 - Multiplex (Full Duplex)</option>
+          <option value="13">CH 13 - Multiplex (Full Duplex)</option>
+        </select>
 
-      <div class="vu-container">
-        <div class="vu-header">
-          <span>MOD / S-METER</span>
-          <span>1---3---5---7---9--+30</span>
+        <div class="vu-container">
+          <div class="vu-header">
+            <span>MOD / S-METER</span>
+            <span>1---3---5---7---9--+30</span>
+          </div>
+          <div class="led-bar" id="led-bar"></div>
         </div>
-        <div class="led-bar" id="led-bar"></div>
+
+        <div class="mode-switch">
+          <span id="lbl-hold" class="label-active">PTT (TIENI)</span>
+          <label class="switch">
+            <input type="checkbox" id="lock-mode">
+            <span class="slider"></span>
+          </label>
+          <span id="lbl-lock" style="color: #888;">LOCK (BLOCCO)</span>
+        </div>
+
+        <button id="ptt-btn" class="ptt">PREMI PER<br>PARLARE</button>
       </div>
 
-      <div class="mode-switch">
-        <span id="lbl-hold" class="label-active">PTT (TIENI)</span>
-        <label class="switch">
-          <input type="checkbox" id="lock-mode">
-          <span class="slider"></span>
-        </label>
-        <span id="lbl-lock" style="color: #888;">LOCK (BLOCCO)</span>
+      <div class="credits">
+        Realizzato da <strong>Riccardo Galliera</strong> — Stazione <strong>IU4DKN</strong>
       </div>
-
-      <button id="ptt-btn" class="ptt">PREMI PER<br>PARLARE</button>
     </div>
 
-    <div class="credits">
-      Realizzato da <strong>Riccardo Galliera</strong> — Stazione <strong>IU4DKN</strong>
+    <!-- FINESTRA 2: SCANNER ATTIVITÀ CANALI -->
+    <div class="scanner-panel" id="scanner-panel" style="display: none;">
+      <div>
+        <div class="scanner-title">MONITOR CANALI</div>
+        <div class="channels-grid" id="channels-grid"></div>
+      </div>
+      <div class="scanner-legend">
+        <div><span class="dot-tx"></span>Qualcuno sta parlando</div>
+        <div><span class="dot-sel"></span>Canale selezionato</div>
+      </div>
     </div>
   </div>
 
@@ -100,6 +139,8 @@
 
     const powerBtn = document.getElementById('power-btn');
     const controls = document.getElementById('controls');
+    const scannerPanel = document.getElementById('scanner-panel');
+    const channelsGrid = document.getElementById('channels-grid');
     const select = document.getElementById('channel-select');
     const lockToggle = document.getElementById('lock-mode');
     const lblHold = document.getElementById('lbl-hold');
@@ -109,7 +150,42 @@
     const titleEl = document.getElementById('ch-title');
     const ledBar = document.getElementById('led-bar');
 
-    // Genera i 15 LED (9 verdi, 3 gialli, 3 rossi)
+    // Crea i 13 box nel pannello laterale
+    const channelBoxes = {};
+    for (let i = 1; i <= 13; i++) {
+      const box = document.createElement('div');
+      box.className = 'ch-box' + (i === 1 ? ' selected' : '');
+      const typeLabel = i <= 10 ? (i === 9 ? 'EMERG.' : 'SIMPLEX') : 'DUPLEX';
+      box.innerHTML = `<div class="ch-num">CH ${i}</div><div class="ch-type">${typeLabel}</div>`;
+      
+      // Permette di cambiare canale anche cliccando direttamente sul box
+      box.addEventListener('click', () => {
+        select.value = String(i);
+        select.dispatchEvent(new Event('change'));
+      });
+
+      channelsGrid.appendChild(box);
+      channelBoxes[i] = box;
+    }
+
+    function highlightSelectedBox(chId) {
+      for (const id in channelBoxes) {
+        channelBoxes[id].classList.toggle('selected', id === String(chId));
+      }
+    }
+
+    // Riceve dal server lo stato di attività (chi sta parlando) su tutti i 13 canali
+    socket.on('all-channels-activity', (activity) => {
+      for (const id in channelBoxes) {
+        if (activity[id]) {
+          channelBoxes[id].classList.add('talking');
+        } else {
+          channelBoxes[id].classList.remove('talking');
+        }
+      }
+    });
+
+    // Genera i 15 LED del VU-Meter
     const leds = [];
     const totalLeds = 15;
     for (let i = 0; i < totalLeds; i++) {
@@ -126,16 +202,11 @@
         const abs = Math.abs(floatArray[i]);
         if (abs > peak) peak = abs;
       }
-      // Scala logaritmica/amplificata per rendere ben visibile la modulazione vocale
       const level = Math.min(1, Math.pow(peak * 2.2, 0.7));
       const activeCount = Math.round(level * totalLeds);
 
       for (let i = 0; i < totalLeds; i++) {
-        if (i < activeCount) {
-          leds[i].classList.add('on');
-        } else {
-          leds[i].classList.remove('on');
-        }
+        leds[i].classList.toggle('on', i < activeCount);
       }
 
       clearTimeout(decayTimer);
@@ -175,6 +246,7 @@
 
         powerBtn.style.display = 'none';
         controls.style.display = 'block';
+        scannerPanel.style.display = 'flex';
         socket.emit('join-channel', select.value);
       } catch (err) {
         alert('Errore microfono: verifica i permessi del browser.');
@@ -225,6 +297,7 @@
 
     select.addEventListener('change', () => {
       if (isTransmitting) stopTx();
+      highlightSelectedBox(select.value);
       socket.emit('join-channel', select.value);
     });
 
@@ -300,6 +373,7 @@
   </script>
 </body>
 </html>
+
 
 
 
