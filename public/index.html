@@ -8,9 +8,18 @@
   <style>
     body { background: #1a1a1a; color: #0f0; font-family: monospace; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
     .radio { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 20px; width: 320px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.8); }
-    .display { background: #0a1f0a; border: 2px solid #0f0; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
-    select { width: 100%; padding: 10px; background: #111; color: #0f0; border: 1px solid #0f0; font-family: monospace; font-size: 16px; margin-bottom: 15px; }
+    .display { background: #0a1f0a; border: 2px solid #0f0; padding: 15px; border-radius: 6px; margin-bottom: 16px; }
+    select { width: 100%; padding: 10px; background: #111; color: #0f0; border: 1px solid #0f0; font-family: monospace; font-size: 16px; margin-bottom: 14px; }
     
+    /* Barra LED Picco di Modulazione (VU-Meter) */
+    .vu-container { background: #111; border: 1px solid #444; border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; }
+    .vu-header { display: flex; justify-content: space-between; font-size: 10px; color: #888; margin-bottom: 5px; letter-spacing: 0.5px; }
+    .led-bar { display: flex; gap: 4px; height: 12px; }
+    .led { flex: 1; background: #222; border-radius: 2px; transition: background 0.05s, box-shadow 0.05s; }
+    .led.green.on { background: #0f0; box-shadow: 0 0 6px #0f0; }
+    .led.yellow.on { background: #ff0; box-shadow: 0 0 6px #ff0; }
+    .led.red.on { background: #f00; box-shadow: 0 0 8px #f00; }
+
     /* Stile Slider PTT / LOCK */
     .mode-switch { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; font-size: 13px; background: #222; padding: 8px; border-radius: 6px; border: 1px solid #444; }
     .switch { position: relative; display: inline-block; width: 48px; height: 24px; }
@@ -40,7 +49,7 @@
     <button id="power-btn" class="power-btn">⚡ ACCENDI RADIO</button>
 
     <div id="controls" style="display: none;">
-       <select id="channel-select">
+      <select id="channel-select">
         <option value="1">CH 1 - Emissione (Simplex)</option>
         <option value="2">CH 2 - Simplex</option>
         <option value="3">CH 3 - Simplex</option>
@@ -49,12 +58,20 @@
         <option value="6">CH 6 - Simplex</option>
         <option value="7">CH 7 - Simplex</option>
         <option value="8">CH 8 - Simplex</option>
-        <option value="9">CH 9 - Simplex</option>
+        <option value="9">CH 9 - (Simplex</option>
         <option value="10">CH 10 - Simplex</option>
         <option value="11">CH 11 - Emissione Multiplex (Full Duplex)</option>
         <option value="12">CH 12 - Multiplex (Full Duplex)</option>
         <option value="13">CH 13 - Multiplex (Full Duplex)</option>
       </select>
+
+      <div class="vu-container">
+        <div class="vu-header">
+          <span>MOD / S-METER</span>
+          <span>1---3---5---7---9--+30</span>
+        </div>
+        <div class="led-bar" id="led-bar"></div>
+      </div>
 
       <div class="mode-switch">
         <span id="lbl-hold" class="label-active">PTT (TIENI)</span>
@@ -90,6 +107,42 @@
     const pttBtn = document.getElementById('ptt-btn');
     const statusEl = document.getElementById('status');
     const titleEl = document.getElementById('ch-title');
+    const ledBar = document.getElementById('led-bar');
+
+    // Genera i 15 LED (9 verdi, 3 gialli, 3 rossi)
+    const leds = [];
+    const totalLeds = 15;
+    for (let i = 0; i < totalLeds; i++) {
+      const led = document.createElement('div');
+      led.className = 'led ' + (i < 9 ? 'green' : (i < 12 ? 'yellow' : 'red'));
+      ledBar.appendChild(led);
+      leds.push(led);
+    }
+
+    let decayTimer;
+    function updateVuMeter(floatArray) {
+      let peak = 0;
+      for (let i = 0; i < floatArray.length; i++) {
+        const abs = Math.abs(floatArray[i]);
+        if (abs > peak) peak = abs;
+      }
+      // Scala logaritmica/amplificata per rendere ben visibile la modulazione vocale
+      const level = Math.min(1, Math.pow(peak * 2.2, 0.7));
+      const activeCount = Math.round(level * totalLeds);
+
+      for (let i = 0; i < totalLeds; i++) {
+        if (i < activeCount) {
+          leds[i].classList.add('on');
+        } else {
+          leds[i].classList.remove('on');
+        }
+      }
+
+      clearTimeout(decayTimer);
+      decayTimer = setTimeout(() => {
+        leds.forEach(l => l.classList.remove('on'));
+      }, 180);
+    }
 
     powerBtn.addEventListener('click', async () => {
       try {
@@ -107,6 +160,8 @@
         processor.onaudioprocess = (e) => {
           if (!isTransmitting) return;
           const input = e.inputBuffer.getChannelData(0);
+          updateVuMeter(input);
+
           const pcm16 = new Int16Array(input.length);
           for (let i = 0; i < input.length; i++) {
             let s = Math.max(-1, Math.min(1, input[i]));
@@ -136,6 +191,8 @@
         float32[i] = pcm16[i] / (pcm16[i] < 0 ? 0x8000 : 0x7FFF);
       }
 
+      updateVuMeter(float32);
+
       const buffer = audioCtx.createBuffer(1, float32.length, 16000);
       buffer.getChannelData(0).set(float32);
 
@@ -149,7 +206,6 @@
       nextPlayTime += buffer.duration;
     });
 
-    // Gestione cambio stato dello slider PTT / LOCK
     lockToggle.addEventListener('change', () => {
       if (isTransmitting) stopTx();
       if (lockToggle.checked) {
@@ -215,11 +271,11 @@
       socket.emit('stop-talking');
       isTransmitting = false;
       pttBtn.classList.remove('tx');
+      leds.forEach(l => l.classList.remove('on'));
       if (lockToggle.checked) pttBtn.innerHTML = 'CLICCA PER<br>BLOCCO TX';
       if (currentMode === 'multiplex') statusEl.textContent = 'CANALE MULTIPLEX LIBERO';
     }
 
-    // Eventi per modalità PTT (tieni premuto)
     pttBtn.addEventListener('mousedown', () => { if (!lockToggle.checked) startTx(); });
     pttBtn.addEventListener('mouseup', () => { if (!lockToggle.checked) stopTx(); });
     pttBtn.addEventListener('mouseleave', () => { if (!lockToggle.checked) stopTx(); });
@@ -236,7 +292,6 @@
       if (!lockToggle.checked) stopTx();
     });
 
-    // Evento click per modalità LOCK su PC
     pttBtn.addEventListener('click', () => {
       if (lockToggle.checked) {
         isTransmitting ? stopTx() : startTx();
@@ -245,6 +300,7 @@
   </script>
 </body>
 </html>
+
 
 
 
