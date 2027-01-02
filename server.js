@@ -175,6 +175,13 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Inoltra il Roger Beep Morse K solo nell'area pubblica
+  socket.on('roger-beep', () => {
+    if (currentZone === 'public' && currentChannel) {
+      socket.to(`room-${currentZone}-${currentChannel}`).emit('roger-beep');
+    }
+  });
+
   socket.on('disconnect', () => {
     leaveCurrentChannel();
   });
@@ -182,6 +189,7 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log(`CB Server attivo sulla porta ${PORT}`));
+
 
 
 
