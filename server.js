@@ -12,15 +12,15 @@ app.use(express.static('public'));
 
 // Configurazione: Canali 1-10 Simplex, Canali 11-13 Multiplex (Full Duplex)
 const channels = {
-  1:  { name: 'CH 1 - Emergenza (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  2:  { name: 'CH 2 - Camionisti (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  1:  { name: 'CH 1 - Libero 1 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  2:  { name: 'CH 2 - Libero 2 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
   3:  { name: 'CH 3 - Libero 3 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
   4:  { name: 'CH 4 - Libero 4 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
   5:  { name: 'CH 5 - Libero 5 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
   6:  { name: 'CH 6 - Libero 6 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
   7:  { name: 'CH 7 - Libero 7 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
   8:  { name: 'CH 8 - Libero 8 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  9:  { name: 'CH 9 - Emergenza Nazionale (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  9:  { name: 'CH 9 - Libero 9 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
   10: { name: 'CH 10 - Libero 10 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
   11: { name: 'CH 11 - Gruppo A (Multiplex)', mode: 'multiplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
   12: { name: 'CH 12 - Gruppo B (Multiplex)', mode: 'multiplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
