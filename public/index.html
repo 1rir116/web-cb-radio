@@ -89,9 +89,10 @@
     .modal-box.pwd-box { border-color: #d97706; box-shadow: 0 0 25px rgba(217, 119, 6, 0.4); }
     .modal-title { color: #f44; font-size: 16px; font-weight: bold; margin-bottom: 10px; }
     .modal-box.pwd-box .modal-title { color: #fbbf24; }
-    .modal-text { color: #ddd; font-size: 13px; line-height: 1.4; margin-bottom: 14px; }
+    .modal-text { color: #ddd; font-size: 13px; line-height: 1.4; margin-bottom: 12px; }
     .modal-timer { color: #ff0; font-size: 14px; font-weight: bold; margin-bottom: 16px; }
-    .pwd-input { width: 100%; padding: 10px; background: #111; color: #fbbf24; border: 2px solid #d97706; border-radius: 6px; font-family: monospace; font-size: 16px; text-align: center; margin-bottom: 10px; box-sizing: border-box; }
+    .pwd-input { width: 100%; padding: 10px; background: #111; color: #fbbf24; border: 2px solid #d97706; border-radius: 6px; font-family: monospace; font-size: 16px; text-align: center; margin-bottom: 8px; box-sizing: border-box; }
+    .remember-row { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: #bbb; margin-bottom: 8px; cursor: pointer; }
     .pwd-error { color: #f44; font-size: 12px; min-height: 16px; margin-bottom: 10px; font-weight: bold; }
     .modal-buttons { display: flex; gap: 10px; justify-content: center; }
     .btn-confirm { flex: 1; padding: 10px; background: #900; color: #fff; border: 2px solid #f00; border-radius: 6px; font-family: monospace; font-size: 14px; font-weight: bold; cursor: pointer; }
@@ -164,16 +165,20 @@
 
   <!-- FINESTRA PASSWORD AREA RISERVATA -->
   <div class="modal-overlay" id="pwd-modal">
-    <div class="modal-box pwd-box">
+    <form class="modal-box pwd-box" id="pwd-form" onsubmit="return false;">
       <div class="modal-title">🔒 ACCESSO AREA RISERVATA</div>
       <div class="modal-text">Inserisci la password per accedere ai <strong>5 canali Simplex</strong> e <strong>2 canali Duplex</strong> riservati.</div>
-      <input type="password" id="pwd-input" class="pwd-input" placeholder="Password..." autocomplete="off">
+      <input type="password" id="pwd-input" name="password" class="pwd-input" placeholder="Password..." autocomplete="current-password">
+      <label class="remember-row">
+        <input type="checkbox" id="remember-pwd" checked>
+        <span>Ricorda password su questo dispositivo</span>
+      </label>
       <div class="pwd-error" id="pwd-error"></div>
       <div class="modal-buttons">
-        <button class="btn-cancel" id="btn-pwd-cancel">ANNULLA</button>
-        <button class="btn-confirm-amber" id="btn-pwd-submit">ENTRA</button>
+        <button type="button" class="btn-cancel" id="btn-pwd-cancel">ANNULLA</button>
+        <button type="submit" class="btn-confirm-amber" id="btn-pwd-submit">ENTRA</button>
       </div>
-    </div>
+    </form>
   </div>
 
   <!-- FINESTRA DI CONFERMA SICUREZZA LOCK -->
@@ -198,6 +203,9 @@
     let currentMode = 'simplex';
     let currentZone = null;
     let nextPlayTime = 0;
+    let pendingPassword = '';
+
+    const STORAGE_KEY = 'iu4dkn_cb_private_pwd';
 
     const radioBox = document.getElementById('radio-box');
     const startButtons = document.getElementById('start-buttons');
@@ -219,10 +227,11 @@
 
     // Modale Password
     const pwdModal = document.getElementById('pwd-modal');
+    const pwdForm = document.getElementById('pwd-form');
     const pwdInput = document.getElementById('pwd-input');
+    const rememberPwdCheck = document.getElementById('remember-pwd');
     const pwdError = document.getElementById('pwd-error');
     const btnPwdCancel = document.getElementById('btn-pwd-cancel');
-    const btnPwdSubmit = document.getElementById('btn-pwd-submit');
 
     // Modale LOCK
     const confirmModal = document.getElementById('confirm-modal');
@@ -276,13 +285,11 @@
 
       const list = zoneConfigs[zone];
       list.forEach((ch, idx) => {
-        // Opzione nel menu a tendina
         const option = document.createElement('option');
         option.value = String(ch.id);
         option.textContent = ch.opt;
         select.appendChild(option);
 
-        // Box nello scanner laterale
         const box = document.createElement('div');
         box.className = 'ch-box' + (idx === 0 ? ' selected' : '');
         box.innerHTML = `
@@ -330,7 +337,6 @@
       renderChannelsActivity();
     });
 
-    // Genera i 15 LED del VU-Meter
     const leds = [];
     const totalLeds = 15;
     for (let i = 0; i < totalLeds; i++) {
@@ -360,7 +366,6 @@
       }, 180);
     }
 
-    // Inizializzazione microfono e audio (eseguita una sola volta al primo avvio)
     async function ensureAudioReady() {
       if (micInitialized) {
         if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
@@ -408,12 +413,20 @@
       socket.emit('enter-public');
     });
 
-    // Pulsante 2: Apertura finestra password area riservata
+    // Pulsante 2: Apertura finestra password precompilata con eventuale password salvata
     privateOpenBtn.addEventListener('click', () => {
-      pwdInput.value = '';
+      let savedPwd = '';
+      try {
+        savedPwd = localStorage.getItem(STORAGE_KEY) || '';
+      } catch (e) {}
+
+      pwdInput.value = savedPwd;
       pwdError.textContent = '';
       pwdModal.style.display = 'flex';
-      setTimeout(() => pwdInput.focus(), 50);
+      setTimeout(() => {
+        pwdInput.focus();
+        if (savedPwd) pwdInput.select();
+      }, 50);
     });
 
     btnPwdCancel.addEventListener('click', () => {
@@ -428,22 +441,37 @@
       }
       const ok = await ensureAudioReady();
       if (!ok) return;
+      pendingPassword = pwd;
       socket.emit('enter-private', pwd);
     }
 
-    btnPwdSubmit.addEventListener('click', submitPrivatePassword);
-    pwdInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') submitPrivatePassword();
+    pwdForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitPrivatePassword();
     });
 
     socket.on('auth-error', (msg) => {
       pwdError.textContent = msg;
+      pwdInput.focus();
       pwdInput.select();
     });
 
     // Ingresso confermato nella zona (pubblica o privata)
     socket.on('zone-entered', ({ zone }) => {
       currentZone = zone;
+
+      // Se l'accesso all'area privata è riuscito, salva/aggiorna la password sul dispositivo
+      if (zone === 'private' && pendingPassword) {
+        try {
+          if (rememberPwdCheck.checked) {
+            localStorage.setItem(STORAGE_KEY, pendingPassword);
+          } else {
+            localStorage.removeItem(STORAGE_KEY);
+          }
+        } catch (e) {}
+        pendingPassword = '';
+      }
+
       pwdModal.style.display = 'none';
       startButtons.style.display = 'none';
       controls.style.display = 'block';
@@ -636,6 +664,7 @@
   </script>
 </body>
 </html>
+
 
 
 
