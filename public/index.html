@@ -58,28 +58,40 @@
     .credits { margin-top: 14px; font-size: 12px; color: #0a0; border-top: 1px solid #333; padding-top: 10px; }
 
     /* Pannello Scanner Canali Affiancato */
-    .scanner-panel { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 18px; width: 245px; box-shadow: 0 10px 25px rgba(0,0,0,0.8); display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; }
-    .scanner-panel.private-theme { border-color: #d97706; }
-    .scanner-title { background: #0a1f0a; border: 2px solid #0f0; border-radius: 6px; padding: 8px 10px; font-size: 14px; font-weight: bold; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .scanner-panel { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 16px; width: 320px; box-shadow: 0 10px 25px rgba(0,0,0,0.8); display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; }
+    .scanner-panel.private-theme { border-color: #d97706; width: 250px; }
+    .scanner-title { background: #0a1f0a; border: 2px solid #0f0; border-radius: 6px; padding: 8px 10px; font-size: 14px; font-weight: bold; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
     .scanner-panel.private-theme .scanner-title { border-color: #f59e0b; background: #1f1605; color: #fbbf24; }
     .refresh-btn { background: #111; color: #0f0; border: 1px solid #0f0; border-radius: 4px; padding: 2px 7px; font-family: monospace; font-size: 13px; cursor: pointer; }
-    .channels-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .ch-box { background: #161616; border: 2px solid #444; border-radius: 6px; padding: 7px 6px; text-align: center; cursor: pointer; transition: all 0.15s; user-select: none; }
+    
+    /* Griglia compatta a 4 colonne per i 43 canali pubblici */
+    .channels-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 315px; overflow-y: auto; padding-right: 2px; }
+    .scanner-panel.private-theme .channels-grid { grid-template-columns: repeat(2, 1fr); max-height: none; }
+    
+    /* Barra di scorrimento personalizzata */
+    .channels-grid::-webkit-scrollbar { width: 6px; }
+    .channels-grid::-webkit-scrollbar-track { background: #1a1a1a; border-radius: 4px; }
+    .channels-grid::-webkit-scrollbar-thumb { background: #0a0; border-radius: 4px; }
+
+    .ch-box { background: #161616; border: 2px solid #444; border-radius: 6px; padding: 5px 3px; text-align: center; cursor: pointer; transition: all 0.15s; user-select: none; }
     .ch-box:hover { border-color: #0a0; }
-    .ch-header { display: flex; justify-content: space-between; align-items: center; padding: 0 2px; }
-    .ch-box .ch-num { font-size: 13px; font-weight: bold; color: #0f0; }
-    .ch-box .ch-count { font-size: 11px; background: #252525; color: #777; padding: 1px 5px; border-radius: 10px; }
+    .ch-header { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .scanner-panel.private-theme .ch-header { flex-direction: row; justify-content: space-between; padding: 0 3px; }
+    
+    .ch-box .ch-num { font-size: 12px; font-weight: bold; color: #0f0; }
+    .ch-box .ch-count { font-size: 10px; background: #252525; color: #777; padding: 1px 5px; border-radius: 8px; }
     .ch-box .ch-count.has-users { background: #0a2a0a; color: #0f0; border: 1px solid #0a0; font-weight: bold; }
-    .ch-box .ch-type { font-size: 10px; color: #888; margin-top: 4px; }
+    .ch-box .ch-type { font-size: 9px; color: #888; margin-top: 2px; }
+    .ch-box.duplex-box .ch-type { color: #38bdf8; }
     .ch-box.selected { border-color: #0f0; background: #0d260d; }
     
     /* Canale illuminato quando qualcuno sta parlando */
-    .ch-box.talking { background: #700 !important; border-color: #f00 !important; box-shadow: 0 0 12px #f00; }
+    .ch-box.talking { background: #700 !important; border-color: #f00 !important; box-shadow: 0 0 10px #f00; }
     .ch-box.talking .ch-num { color: #fff; }
     .ch-box.talking .ch-type { color: #fcc; font-weight: bold; }
     .ch-box.talking .ch-count { background: #400; color: #fff; border-color: #f88; }
 
-    .scanner-legend { margin-top: 14px; padding-top: 10px; border-top: 1px solid #333; font-size: 11px; color: #aaa; text-align: left; line-height: 1.5; }
+    .scanner-legend { margin-top: 12px; padding-top: 8px; border-top: 1px solid #333; font-size: 11px; color: #aaa; text-align: left; line-height: 1.5; }
     .dot-tx { display: inline-block; width: 8px; height: 8px; background: #f00; box-shadow: 0 0 5px #f00; border-radius: 50%; margin-right: 5px; }
     .dot-sel { display: inline-block; width: 8px; height: 8px; border: 1px solid #0f0; background: #0d260d; margin-right: 5px; }
 
@@ -150,7 +162,7 @@
     <div class="scanner-panel" id="scanner-panel" style="display: none;">
       <div>
         <div class="scanner-title">
-          <span id="scanner-header-text">MONITOR CANALI</span>
+          <span id="scanner-header-text">MONITOR CANALI (43)</span>
           <button class="refresh-btn" id="hard-reload" title="Ricarica interfaccia">↻</button>
         </div>
         <div class="channels-grid" id="channels-grid"></div>
@@ -225,7 +237,6 @@
     const titleEl = document.getElementById('ch-title');
     const ledBar = document.getElementById('led-bar');
 
-    // Modale Password
     const pwdModal = document.getElementById('pwd-modal');
     const pwdForm = document.getElementById('pwd-form');
     const pwdInput = document.getElementById('pwd-input');
@@ -233,7 +244,6 @@
     const pwdError = document.getElementById('pwd-error');
     const btnPwdCancel = document.getElementById('btn-pwd-cancel');
 
-    // Modale LOCK
     const confirmModal = document.getElementById('confirm-modal');
     const modalCountdown = document.getElementById('modal-countdown');
     const btnModalYes = document.getElementById('btn-modal-yes');
@@ -244,31 +254,25 @@
       window.location.href = window.location.pathname + '?v=' + Date.now();
     });
 
-    // Configurazione liste canali per le due aree
+    // Genera automaticamente i 40 Simplex + 3 Duplex per l'area pubblica
+    const publicList = [];
+    for (let i = 1; i <= 40; i++) {
+      publicList.push({ id: i, opt: `CH ${i} - Simplex`, short: `CH ${i}`, type: 'SIMPLEX', isDuplex: false });
+    }
+    for (let i = 41; i <= 43; i++) {
+      publicList.push({ id: i, opt: `CH ${i} - Multiplex (Full Duplex)`, short: `CH ${i}`, type: 'DUPLEX', isDuplex: true });
+    }
+
     const zoneConfigs = {
-      public: [
-        { id: 1, opt: 'CH 1 - Simplex', short: 'CH 1', type: 'SIMPLEX' },
-        { id: 2, opt: 'CH 2 - Simplex', short: 'CH 2', type: 'SIMPLEX' },
-        { id: 3, opt: 'CH 3 - Simplex', short: 'CH 3', type: 'SIMPLEX' },
-        { id: 4, opt: 'CH 4 - Simplex', short: 'CH 4', type: 'SIMPLEX' },
-        { id: 5, opt: 'CH 5 - Simplex', short: 'CH 5', type: 'SIMPLEX' },
-        { id: 6, opt: 'CH 6 - Simplex', short: 'CH 6', type: 'SIMPLEX' },
-        { id: 7, opt: 'CH 7 - Simplex', short: 'CH 7', type: 'SIMPLEX' },
-        { id: 8, opt: 'CH 8 - Simplex', short: 'CH 8', type: 'SIMPLEX' },
-        { id: 9, opt: 'CH 9 - Emergenza (Simplex)', short: 'CH 9', type: 'EMERG.' },
-        { id: 10, opt: 'CH 10 - Simplex', short: 'CH 10', type: 'SIMPLEX' },
-        { id: 11, opt: 'CH 11 - Multiplex (Full Duplex)', short: 'CH 11', type: 'DUPLEX' },
-        { id: 12, opt: 'CH 12 - Multiplex (Full Duplex)', short: 'CH 12', type: 'DUPLEX' },
-        { id: 13, opt: 'CH 13 - Multiplex (Full Duplex)', short: 'CH 13', type: 'DUPLEX' }
-      ],
+      public: publicList,
       private: [
-        { id: 1, opt: 'PRIV 1 - Riservato 1 (Simplex)', short: 'PRIV 1', type: 'SIMPLEX' },
-        { id: 2, opt: 'PRIV 2 - Riservato 2 (Simplex)', short: 'PRIV 2', type: 'SIMPLEX' },
-        { id: 3, opt: 'PRIV 3 - Riservato 3 (Simplex)', short: 'PRIV 3', type: 'SIMPLEX' },
-        { id: 4, opt: 'PRIV 4 - Riservato 4 (Simplex)', short: 'PRIV 4', type: 'SIMPLEX' },
-        { id: 5, opt: 'PRIV 5 - Riservato 5 (Simplex)', short: 'PRIV 5', type: 'SIMPLEX' },
-        { id: 6, opt: 'PRIV 6 - Duplex 1 (Multiplex)', short: 'PRIV 6', type: 'DUPLEX' },
-        { id: 7, opt: 'PRIV 7 - Duplex 2 (Multiplex)', short: 'PRIV 7', type: 'DUPLEX' }
+        { id: 1, opt: 'PRIV 1 - Riservato 1 (Simplex)', short: 'PRIV 1', type: 'SIMPLEX', isDuplex: false },
+        { id: 2, opt: 'PRIV 2 - Riservato 2 (Simplex)', short: 'PRIV 2', type: 'SIMPLEX', isDuplex: false },
+        { id: 3, opt: 'PRIV 3 - Riservato 3 (Simplex)', short: 'PRIV 3', type: 'SIMPLEX', isDuplex: false },
+        { id: 4, opt: 'PRIV 4 - Riservato 4 (Simplex)', short: 'PRIV 4', type: 'SIMPLEX', isDuplex: false },
+        { id: 5, opt: 'PRIV 5 - Riservato 5 (Simplex)', short: 'PRIV 5', type: 'SIMPLEX', isDuplex: false },
+        { id: 6, opt: 'PRIV 6 - Duplex 1 (Multiplex)', short: 'PRIV 6', type: 'DUPLEX', isDuplex: true },
+        { id: 7, opt: 'PRIV 7 - Duplex 2 (Multiplex)', short: 'PRIV 7', type: 'DUPLEX', isDuplex: true }
       ]
     };
 
@@ -291,7 +295,7 @@
         select.appendChild(option);
 
         const box = document.createElement('div');
-        box.className = 'ch-box' + (idx === 0 ? ' selected' : '');
+        box.className = 'ch-box' + (idx === 0 ? ' selected' : '') + (ch.isDuplex ? ' duplex-box' : '');
         box.innerHTML = `
           <div class="ch-header">
             <span class="ch-num">${ch.short}</span>
@@ -406,14 +410,12 @@
       }
     }
 
-    // Pulsante 1: Accesso libero alla radio pubblica
     powerBtn.addEventListener('click', async () => {
       const ok = await ensureAudioReady();
       if (!ok) return;
       socket.emit('enter-public');
     });
 
-    // Pulsante 2: Apertura finestra password precompilata con eventuale password salvata
     privateOpenBtn.addEventListener('click', () => {
       let savedPwd = '';
       try {
@@ -456,11 +458,9 @@
       pwdInput.select();
     });
 
-    // Ingresso confermato nella zona (pubblica o privata)
     socket.on('zone-entered', ({ zone }) => {
       currentZone = zone;
 
-      // Se l'accesso all'area privata è riuscito, salva/aggiorna la password sul dispositivo
       if (zone === 'private' && pendingPassword) {
         try {
           if (rememberPwdCheck.checked) {
@@ -480,14 +480,13 @@
       const isPrivate = (zone === 'private');
       radioBox.classList.toggle('private-theme', isPrivate);
       scannerPanel.classList.toggle('private-theme', isPrivate);
-      scannerHeaderText.textContent = isPrivate ? 'MONITOR RISERVATO' : 'MONITOR CANALI';
+      scannerHeaderText.textContent = isPrivate ? 'MONITOR RISERVATO' : 'MONITOR CANALI (43)';
 
       applyLockUI(false);
       buildChannelsUI(zone);
       socket.emit('join-channel', '1');
     });
 
-    // Pulsante Esci -> Ritorna alla schermata iniziale con i due tasti
     exitBtn.addEventListener('click', () => {
       if (isTransmitting) stopTx();
       cancelLockActivation();
@@ -664,6 +663,7 @@
   </script>
 </body>
 </html>
+
 
 
 
