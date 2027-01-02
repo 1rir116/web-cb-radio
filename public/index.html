@@ -27,7 +27,7 @@
     .private-btn:hover { background: #332508; }
 
     /* Barra LED Picco di Modulazione (VU-Meter) */
-    .vu-container { background: #111; border: 1px solid #444; border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; }
+    .vu-container { background: #111; border: 1px solid #444; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; }
     .vu-header { display: flex; justify-content: space-between; font-size: 10px; color: #888; margin-bottom: 5px; letter-spacing: 0.5px; }
     .led-bar { display: flex; gap: 4px; height: 12px; }
     .led { flex: 1; background: #222; border-radius: 2px; transition: background 0.05s, box-shadow 0.05s; }
@@ -36,7 +36,7 @@
     .led.red.on { background: #f00; box-shadow: 0 0 8px #f00; }
 
     /* Slider PTT / LOCK */
-    .mode-switch { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; font-size: 13px; background: #222; padding: 8px; border-radius: 6px; border: 1px solid #444; }
+    .mode-switch { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; font-size: 13px; background: #222; padding: 8px; border-radius: 6px; border: 1px solid #444; }
     .switch { position: relative; display: inline-block; width: 48px; height: 24px; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #444; transition: .2s; border-radius: 24px; border: 1px solid #0f0; }
@@ -45,6 +45,17 @@
     input:checked + .slider:before { transform: translateX(24px); background-color: #f00; }
     .label-active { color: #0f0; font-weight: bold; }
     .label-lock-active { color: #f44; font-weight: bold; }
+
+    /* Slider Effetti Pubblici (ECHO + BEEP K) */
+    .fx-row { display: flex; gap: 8px; margin-bottom: 16px; }
+    .fx-box { flex: 1; background: #222; border: 1px solid #444; border-radius: 6px; padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #aaa; }
+    .fx-box.active { border-color: #0a0; color: #0f0; font-weight: bold; }
+    .switch-sm { position: relative; display: inline-block; width: 36px; height: 18px; }
+    .switch-sm input { opacity: 0; width: 0; height: 0; }
+    .slider-sm { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #444; transition: .2s; border-radius: 18px; border: 1px solid #666; }
+    .slider-sm:before { position: absolute; content: ""; height: 12px; width: 12px; left: 2px; bottom: 2px; background-color: #888; transition: .2s; border-radius: 50%; }
+    input:checked + .slider-sm { background-color: #050; border-color: #0f0; }
+    input:checked + .slider-sm:before { transform: translateX(18px); background-color: #0f0; }
 
     .ptt { width: 140px; height: 140px; border-radius: 50%; background: #900; color: #fff; border: 6px solid #500; font-size: 18px; font-weight: bold; cursor: pointer; user-select: none; touch-action: manipulation; }
     .ptt:active, .ptt.tx { background: #f00; box-shadow: 0 0 20px #f00; }
@@ -64,11 +75,9 @@
     .scanner-panel.private-theme .scanner-title { border-color: #f59e0b; background: #1f1605; color: #fbbf24; }
     .refresh-btn { background: #111; color: #0f0; border: 1px solid #0f0; border-radius: 4px; padding: 2px 7px; font-family: monospace; font-size: 13px; cursor: pointer; }
     
-    /* Griglia compatta a 4 colonne per i 43 canali pubblici */
     .channels-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 315px; overflow-y: auto; padding-right: 2px; }
     .scanner-panel.private-theme .channels-grid { grid-template-columns: repeat(2, 1fr); max-height: none; }
     
-    /* Barra di scorrimento personalizzata */
     .channels-grid::-webkit-scrollbar { width: 6px; }
     .channels-grid::-webkit-scrollbar-track { background: #1a1a1a; border-radius: 4px; }
     .channels-grid::-webkit-scrollbar-thumb { background: #0a0; border-radius: 4px; }
@@ -85,7 +94,6 @@
     .ch-box.duplex-box .ch-type { color: #38bdf8; }
     .ch-box.selected { border-color: #0f0; background: #0d260d; }
     
-    /* Canale illuminato quando qualcuno sta parlando */
     .ch-box.talking { background: #700 !important; border-color: #f00 !important; box-shadow: 0 0 10px #f00; }
     .ch-box.talking .ch-num { color: #fff; }
     .ch-box.talking .ch-type { color: #fcc; font-weight: bold; }
@@ -95,7 +103,7 @@
     .dot-tx { display: inline-block; width: 8px; height: 8px; background: #f00; box-shadow: 0 0 5px #f00; border-radius: 50%; margin-right: 5px; }
     .dot-sel { display: inline-block; width: 8px; height: 8px; border: 1px solid #0f0; background: #0d260d; margin-right: 5px; }
 
-    /* Finestre Modali (Conferma LOCK e Password) */
+    /* Finestre Modali */
     .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); z-index: 999; justify-content: center; align-items: center; padding: 15px; box-sizing: border-box; }
     .modal-box { background: #222; border: 3px solid #f44; border-radius: 10px; padding: 20px; width: 310px; text-align: center; box-shadow: 0 0 25px rgba(255, 0, 0, 0.5); }
     .modal-box.pwd-box { border-color: #d97706; box-shadow: 0 0 25px rgba(217, 119, 6, 0.4); }
@@ -146,6 +154,24 @@
             <span class="slider"></span>
           </label>
           <span id="lbl-lock" style="color: #888;">LOCK (BLOCCO)</span>
+        </div>
+
+        <!-- SLIDER EFFETTI SOLO PER AREA PUBBLICA: ECHO + BEEP K -->
+        <div class="fx-row" id="public-fx-row">
+          <div class="fx-box" id="box-echo">
+            <span>ECHO</span>
+            <label class="switch-sm">
+              <input type="checkbox" id="echo-toggle">
+              <span class="slider-sm"></span>
+            </label>
+          </div>
+          <div class="fx-box" id="box-beep">
+            <span>BEEP (K)</span>
+            <label class="switch-sm">
+              <input type="checkbox" id="beep-toggle">
+              <span class="slider-sm"></span>
+            </label>
+          </div>
         </div>
 
         <button id="ptt-btn" class="ptt">PREMI PER<br>PARLARE</button>
@@ -217,6 +243,11 @@
     let nextPlayTime = 0;
     let pendingPassword = '';
 
+    // Buffer circolare per effetto ECHO (ritardo ~160ms a 16000Hz = 2560 campioni)
+    const ECHO_DELAY_SAMPLES = 2560;
+    const echoBuffer = new Float32Array(ECHO_DELAY_SAMPLES);
+    let echoIndex = 0;
+
     const STORAGE_KEY = 'iu4dkn_cb_private_pwd';
 
     const radioBox = document.getElementById('radio-box');
@@ -237,6 +268,64 @@
     const titleEl = document.getElementById('ch-title');
     const ledBar = document.getElementById('led-bar');
 
+    // Controlli FX Area Pubblica
+    const publicFxRow = document.getElementById('public-fx-row');
+    const echoToggle = document.getElementById('echo-toggle');
+    const beepToggle = document.getElementById('beep-toggle');
+    const boxEcho = document.getElementById('box-echo');
+    const boxBeep = document.getElementById('box-beep');
+
+    echoToggle.addEventListener('change', () => {
+      boxEcho.classList.toggle('active', echoToggle.checked);
+      echoBuffer.fill(0);
+    });
+    beepToggle.addEventListener('change', () => {
+      boxBeep.classList.toggle('active', beepToggle.checked);
+    });
+
+    // Sintetizzatore Morse della lettera K (— · —) a 850 Hz
+    function playMorseK() {
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const freq = 850;
+      const dash = 0.16; // Linea (160 ms)
+      const dot = 0.055; // Punto (55 ms)
+      const gap = 0.055; // Pausa tra elementi (55 ms)
+
+      // Sequenza K: Linea, Pausa, Punto, Pausa, Linea
+      const schedule = [
+        { start: now, duration: dash },
+        { start: now + dash + gap, duration: dot },
+        { start: now + dash + gap + dot + gap, duration: dash }
+      ];
+
+      schedule.forEach(tone => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, tone.start);
+
+        // Morbido fade-in/out per evitare click audio
+        gain.gain.setValueAtTime(0.001, tone.start);
+        gain.gain.linearRampToValueAtTime(0.22, tone.start + 0.008);
+        gain.gain.setValueAtTime(0.22, tone.start + tone.duration - 0.008);
+        gain.gain.linearRampToValueAtTime(0.001, tone.start + tone.duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(tone.start);
+        osc.stop(tone.start + tone.duration);
+      });
+    }
+
+    socket.on('roger-beep', () => {
+      if (currentZone === 'public') {
+        playMorseK();
+      }
+    });
+
     const pwdModal = document.getElementById('pwd-modal');
     const pwdForm = document.getElementById('pwd-form');
     const pwdInput = document.getElementById('pwd-input');
@@ -254,7 +343,6 @@
       window.location.href = window.location.pathname + '?v=' + Date.now();
     });
 
-    // Genera automaticamente i 40 Simplex + 3 Duplex per l'area pubblica
     const publicList = [];
     for (let i = 1; i <= 40; i++) {
       publicList.push({ id: i, opt: `CH ${i} - Simplex`, short: `CH ${i}`, type: 'SIMPLEX', isDuplex: false });
@@ -389,12 +477,27 @@
 
         processor.onaudioprocess = (e) => {
           if (!isTransmitting) return;
-          const input = e.inputBuffer.getChannelData(0);
-          updateVuMeter(input);
+          const rawInput = e.inputBuffer.getChannelData(0);
+          const processed = new Float32Array(rawInput.length);
 
-          const pcm16 = new Int16Array(input.length);
-          for (let i = 0; i < input.length; i++) {
-            let s = Math.max(-1, Math.min(1, input[i]));
+          // Applica effetto ECHO solo se siamo nell'area pubblica e lo slider è attivo
+          const useEcho = (currentZone === 'public' && echoToggle.checked);
+          for (let i = 0; i < rawInput.length; i++) {
+            let sample = rawInput[i];
+            if (useEcho) {
+              const delayed = echoBuffer[echoIndex];
+              sample = sample + delayed * 0.45;
+              echoBuffer[echoIndex] = rawInput[i] + delayed * 0.35;
+              echoIndex = (echoIndex + 1) % ECHO_DELAY_SAMPLES;
+            }
+            processed[i] = Math.max(-1, Math.min(1, sample));
+          }
+
+          updateVuMeter(processed);
+
+          const pcm16 = new Int16Array(processed.length);
+          for (let i = 0; i < processed.length; i++) {
+            const s = processed[i];
             pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
           }
           socket.emit('audio-data', pcm16.buffer);
@@ -482,13 +585,16 @@
       scannerPanel.classList.toggle('private-theme', isPrivate);
       scannerHeaderText.textContent = isPrivate ? 'MONITOR RISERVATO' : 'MONITOR CANALI (43)';
 
+      // Mostra gli slider ECHO e BEEP (K) SOLO nell'area pubblica
+      publicFxRow.style.display = isPrivate ? 'none' : 'flex';
+
       applyLockUI(false);
       buildChannelsUI(zone);
       socket.emit('join-channel', '1');
     });
 
     exitBtn.addEventListener('click', () => {
-      if (isTransmitting) stopTx();
+      if (isTransmitting) stopTx(false);
       cancelLockActivation();
       socket.emit('leave-zone');
       currentZone = null;
@@ -575,7 +681,7 @@
     btnModalYes.addEventListener('click', confirmLockActivation);
 
     lockToggle.addEventListener('change', () => {
-      if (isTransmitting) stopTx();
+      if (isTransmitting) stopTx(false);
       if (lockToggle.checked) {
         lockToggle.checked = false;
         openConfirmModal();
@@ -585,7 +691,7 @@
     });
 
     select.addEventListener('change', () => {
-      if (isTransmitting) stopTx();
+      if (isTransmitting) stopTx(false);
       highlightSelectedBox(select.value);
       renderChannelsActivity();
       socket.emit('join-channel', select.value);
@@ -622,6 +728,7 @@
     function startTx() {
       if (pttBtn.disabled || !audioCtx || isTransmitting) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
+      echoBuffer.fill(0);
       socket.emit('start-talking');
       isTransmitting = true;
       pttBtn.classList.add('tx');
@@ -629,40 +736,48 @@
       if (currentMode === 'multiplex') statusEl.textContent = 'TX/RX MULTIPLEX ATTIVO';
     }
 
-    function stopTx() {
+    function stopTx(playBeep = true) {
       if (!isTransmitting) return;
-      socket.emit('stop-talking');
       isTransmitting = false;
       pttBtn.classList.remove('tx');
       leds.forEach(l => l.classList.remove('on'));
       if (lockToggle.checked) pttBtn.innerHTML = 'CLICCA PER<br>BLOCCO TX';
       if (currentMode === 'multiplex') statusEl.textContent = 'CANALE MULTIPLEX LIBERO';
+
+      // Suona e trasmette la lettera K in Morse solo nell'area pubblica se lo slider è attivo
+      if (playBeep && currentZone === 'public' && beepToggle.checked) {
+        playMorseK();
+        socket.emit('roger-beep');
+      }
+
+      socket.emit('stop-talking');
     }
 
     pttBtn.addEventListener('mousedown', () => { if (!lockToggle.checked) startTx(); });
-    pttBtn.addEventListener('mouseup', () => { if (!lockToggle.checked) stopTx(); });
-    pttBtn.addEventListener('mouseleave', () => { if (!lockToggle.checked) stopTx(); });
+    pttBtn.addEventListener('mouseup', () => { if (!lockToggle.checked) stopTx(true); });
+    pttBtn.addEventListener('mouseleave', () => { if (!lockToggle.checked) stopTx(true); });
     pttBtn.addEventListener('touchstart', (e) => {
       e.preventDefault();
       if (lockToggle.checked) {
-        isTransmitting ? stopTx() : startTx();
+        isTransmitting ? stopTx(true) : startTx();
       } else {
         startTx();
       }
     });
     pttBtn.addEventListener('touchend', (e) => {
       e.preventDefault();
-      if (!lockToggle.checked) stopTx();
+      if (!lockToggle.checked) stopTx(true);
     });
 
     pttBtn.addEventListener('click', () => {
       if (lockToggle.checked) {
-        isTransmitting ? stopTx() : startTx();
+        isTransmitting ? stopTx(true) : startTx();
       }
     });
   </script>
 </body>
 </html>
+
 
 
 
