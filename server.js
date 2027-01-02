@@ -13,24 +13,28 @@ app.use(express.static('public'));
 // Password per l'area riservata (modificabile qui o dalle impostazioni di Render)
 const PRIVATE_PASSWORD = process.env.PRIVATE_PASSWORD || 'IU4DKN';
 
-// Canali Area Pubblica (13 canali: 10 Simplex + 3 Multiplex)
-const publicChannels = {
-  1:  { name: 'CH 1 - Emergenza (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  2:  { name: 'CH 2 - Camionisti (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  3:  { name: 'CH 3 - Libero 3 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  4:  { name: 'CH 4 - Libero 4 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  5:  { name: 'CH 5 - Libero 5 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  6:  { name: 'CH 6 - Libero 6 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  7:  { name: 'CH 7 - Libero 7 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  8:  { name: 'CH 8 - Libero 8 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  9:  { name: 'CH 9 - Emergenza Nazionale (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  10: { name: 'CH 10 - Libero 10 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  11: { name: 'CH 11 - Gruppo A (Multiplex)', mode: 'multiplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  12: { name: 'CH 12 - Gruppo B (Multiplex)', mode: 'multiplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
-  13: { name: 'CH 13 - Gruppo C (Multiplex)', mode: 'multiplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() }
-};
+// Canali Area Pubblica: 40 Simplex (CH 1 - CH 40) + 3 Multiplex (CH 41 - CH 43)
+const publicChannels = {};
+for (let i = 1; i <= 40; i++) {
+  publicChannels[i] = {
+    name: `CH ${i} - Simplex`,
+    mode: 'simplex',
+    speaker: null,
+    activeSpeakers: new Set(),
+    listeners: new Set()
+  };
+}
+for (let i = 41; i <= 43; i++) {
+  publicChannels[i] = {
+    name: `CH ${i} - Multiplex (Full Duplex)`,
+    mode: 'multiplex',
+    speaker: null,
+    activeSpeakers: new Set(),
+    listeners: new Set()
+  };
+}
 
-// Canali Area Riservata (7 canali: 5 Simplex + 2 Multiplex)
+// Canali Area Riservata: 5 Simplex + 2 Multiplex
 const privateChannels = {
   1: { name: 'PRIV 1 - Riservato 1 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
   2: { name: 'PRIV 2 - Riservato 2 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
@@ -79,7 +83,6 @@ io.on('connection', (socket) => {
     currentChannel = null;
   }
 
-  // Ingresso area pubblica
   socket.on('enter-public', () => {
     leaveCurrentChannel();
     if (currentZone) socket.leave(`zone-${currentZone}`);
@@ -89,7 +92,6 @@ io.on('connection', (socket) => {
     broadcastZoneActivity('public');
   });
 
-  // Verifica password per ingresso area riservata
   socket.on('enter-private', (password) => {
     if (String(password).trim() === PRIVATE_PASSWORD) {
       isAuthenticated = true;
@@ -104,7 +106,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Uscita alla schermata iniziale
   socket.on('leave-zone', () => {
     leaveCurrentChannel();
     if (currentZone) {
@@ -181,6 +182,7 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log(`CB Server attivo sulla porta ${PORT}`));
+
 
 
 
