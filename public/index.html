@@ -68,7 +68,7 @@
 
     .credits { margin-top: 14px; font-size: 12px; color: #0a0; border-top: 1px solid #333; padding-top: 10px; }
 
-    /* Pannello Scanner Canali Affiancato (Smartphone / Default: 4 colonne compatte) */
+    /* Pannello Scanner Canali Affiancato */
     .scanner-panel { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 16px; width: 320px; box-shadow: 0 10px 25px rgba(0,0,0,0.8); display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; }
     .scanner-panel.private-theme { border-color: #d97706; width: 250px; }
     .scanner-title { background: #0a1f0a; border: 2px solid #0f0; border-radius: 6px; padding: 8px 10px; font-size: 14px; font-weight: bold; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
@@ -78,7 +78,6 @@
     .channels-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 315px; overflow-y: auto; padding-right: 2px; }
     .scanner-panel.private-theme .channels-grid { grid-template-columns: repeat(2, 1fr); max-height: none; overflow-y: visible; }
     
-    /* Visualizzazione allargata su PC (schermi >= 920px): mostra tutti e 43 i canali senza scroll */
     @media (min-width: 920px) {
       .scanner-panel:not(.private-theme) {
         width: 640px;
@@ -108,19 +107,29 @@
     
     .ch-box .ch-num { font-size: 12px; font-weight: bold; color: #0f0; }
     .ch-box .ch-count { font-size: 10px; background: #252525; color: #777; padding: 1px 5px; border-radius: 8px; }
-    .ch-box .ch-count.has-users { background: #0a2a0a; color: #0f0; border: 1px solid #0a0; font-weight: bold; }
     .ch-box .ch-type { font-size: 9px; color: #888; margin-top: 2px; }
     .ch-box.duplex-box .ch-type { color: #38bdf8; }
-    .ch-box.selected { border-color: #0f0; background: #0d260d; }
+
+    /* STATO 1: AZZURRO -> Ci sono utenti collegati ma nessuno sta parlando */
+    .ch-box.occupied { background: #082f49; border-color: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.35); }
+    .ch-box.occupied .ch-num { color: #7dd3fc; }
+    .ch-box.occupied .ch-count { background: #0c4a6e; color: #e0f2fe; border: 1px solid #38bdf8; font-weight: bold; }
+
+    /* STATO 2: VERDE -> Canale in cui sei sintonizzato tu */
+    .ch-box.selected { background: #0b3b0b; border-color: #00ff00; box-shadow: 0 0 8px rgba(0, 255, 0, 0.35); }
+    .ch-box.selected .ch-num { color: #00ff00; }
+    .ch-box.selected .ch-count.has-users { background: #062806; color: #0f0; border: 1px solid #0f0; font-weight: bold; }
     
-    .ch-box.talking { background: #700 !important; border-color: #f00 !important; box-shadow: 0 0 10px #f00; }
-    .ch-box.talking .ch-num { color: #fff; }
-    .ch-box.talking .ch-type { color: #fcc; font-weight: bold; }
-    .ch-box.talking .ch-count { background: #400; color: #fff; border-color: #f88; }
+    /* STATO 3 (Priorità massima): ROSSO -> Qualcuno sta parlando su questo canale */
+    .ch-box.talking { background: #700 !important; border-color: #f00 !important; box-shadow: 0 0 10px #f00 !important; }
+    .ch-box.talking .ch-num { color: #fff !important; }
+    .ch-box.talking .ch-type { color: #fcc !important; font-weight: bold; }
+    .ch-box.talking .ch-count { background: #400 !important; color: #fff !important; border: 1px solid #f88 !important; }
 
     .scanner-legend { margin-top: 12px; padding-top: 8px; border-top: 1px solid #333; font-size: 11px; color: #aaa; text-align: left; line-height: 1.5; }
     .dot-tx { display: inline-block; width: 8px; height: 8px; background: #f00; box-shadow: 0 0 5px #f00; border-radius: 50%; margin-right: 5px; }
-    .dot-sel { display: inline-block; width: 8px; height: 8px; border: 1px solid #0f0; background: #0d260d; margin-right: 5px; }
+    .dot-sel { display: inline-block; width: 8px; height: 8px; border: 1px solid #0f0; background: #0b3b0b; margin-right: 5px; }
+    .dot-occ { display: inline-block; width: 8px; height: 8px; border: 1px solid #38bdf8; background: #082f49; margin-right: 5px; }
 
     /* Finestre Modali */
     .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); z-index: 999; justify-content: center; align-items: center; padding: 15px; box-sizing: border-box; }
@@ -213,9 +222,9 @@
         <div class="channels-grid" id="channels-grid"></div>
       </div>
       <div class="scanner-legend">
-        <div><span class="dot-tx"></span>Qualcuno sta parlando</div>
-        <div><span class="dot-sel"></span>Canale selezionato</div>
-        <div>👥 Altri utenti in ascolto</div>
+        <div><span class="dot-sel"></span>Tuo canale</div>
+        <div><span class="dot-occ"></span>Utenti collegati</div>
+        <div><span class="dot-tx"></span>In trasmissione</div>
       </div>
     </div>
   </div>
@@ -262,7 +271,6 @@
     let nextPlayTime = 0;
     let pendingPassword = '';
 
-    // Buffer circolare per effetto ECHO (ritardo ~160ms a 16000Hz = 2560 campioni)
     const ECHO_DELAY_SAMPLES = 2560;
     const echoBuffer = new Float32Array(ECHO_DELAY_SAMPLES);
     let echoIndex = 0;
@@ -287,7 +295,6 @@
     const titleEl = document.getElementById('ch-title');
     const ledBar = document.getElementById('led-bar');
 
-    // Controlli FX Area Pubblica
     const publicFxRow = document.getElementById('public-fx-row');
     const echoToggle = document.getElementById('echo-toggle');
     const beepToggle = document.getElementById('beep-toggle');
@@ -302,7 +309,6 @@
       boxBeep.classList.toggle('active', beepToggle.checked);
     });
 
-    // Sintetizzatore Morse della lettera K (— · —) a 850 Hz
     function playMorseK() {
       if (!audioCtx) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -426,16 +432,25 @@
     }
 
     function renderChannelsActivity() {
+      const selectedId = String(select.value);
       for (const id in channelBoxes) {
         const chData = lastChannelsStatus[id];
         const isTalking = (typeof chData === 'object' && chData !== null) ? (chData.talking === true) : (chData === true);
         let userCount = (typeof chData === 'object' && chData !== null) ? Number(chData.count || 0) : 0;
 
-        if (id === String(select.value) && userCount > 0) {
+        // Esclude te stesso dal conteggio sul canale selezionato
+        if (id === selectedId && userCount > 0) {
           userCount -= 1;
         }
 
+        const isSelected = (id === selectedId);
+        // Azzurro sugli altri canali in cui ci sono utenti collegati che non parlano
+        const isOccupiedByOthers = (!isSelected && !isTalking && userCount > 0);
+
+        channelBoxes[id].classList.toggle('selected', isSelected);
+        channelBoxes[id].classList.toggle('occupied', isOccupiedByOthers);
         channelBoxes[id].classList.toggle('talking', isTalking);
+
         channelCounters[id].textContent = `👥 ${userCount}`;
         channelCounters[id].classList.toggle('has-users', userCount > 0);
       }
@@ -791,6 +806,7 @@
   </script>
 </body>
 </html>
+
 
 
 
