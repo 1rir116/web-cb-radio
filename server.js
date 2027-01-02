@@ -12,33 +12,36 @@ app.use(express.static('public'));
 
 // Configurazione: Canali 1-10 Simplex, Canali 11-13 Multiplex (Full Duplex)
 const channels = {
-  1:  { name: 'CH 1 - Libero 1 (Simplex)', short: 'CH 1', mode: 'simplex', speaker: null, activeSpeakers: new Set() },
-  2:  { name: 'CH 2 - Libero 2 (Simplex)', short: 'CH 2', mode: 'simplex', speaker: null, activeSpeakers: new Set() },
-  3:  { name: 'CH 3 - Libero 3 (Simplex)', short: 'CH 3', mode: 'simplex', speaker: null, activeSpeakers: new Set() },
-  4:  { name: 'CH 4 - Libero 4 (Simplex)', short: 'CH 4', mode: 'simplex', speaker: null, activeSpeakers: new Set() },
-  5:  { name: 'CH 5 - Libero 5 (Simplex)', short: 'CH 5', mode: 'simplex', speaker: null, activeSpeakers: new Set() },
-  6:  { name: 'CH 6 - Libero 6 (Simplex)', short: 'CH 6', mode: 'simplex', speaker: null, activeSpeakers: new Set() },
-  7:  { name: 'CH 7 - Libero 7 (Simplex)', short: 'CH 7', mode: 'simplex', speaker: null, activeSpeakers: new Set() },
-  8:  { name: 'CH 8 - Libero 8 (Simplex)', short: 'CH 8', mode: 'simplex', speaker: null, activeSpeakers: new Set() },
-  9:  { name: 'CH 9 - Libero 9e (Simplex)', short: 'CH 9', mode: 'simplex', speaker: null, activeSpeakers: new Set() },
-  10: { name: 'CH 10 - Libero 10 (Simplex)', short: 'CH 10', mode: 'simplex', speaker: null, activeSpeakers: new Set() },
-  11: { name: 'CH 11 - Gruppo A (Multiplex)', short: 'CH 11', mode: 'multiplex', speaker: null, activeSpeakers: new Set() },
-  12: { name: 'CH 12 - Gruppo B (Multiplex)', short: 'CH 12', mode: 'multiplex', speaker: null, activeSpeakers: new Set() },
-  13: { name: 'CH 13 - Gruppo C (Multiplex)', short: 'CH 13', mode: 'multiplex', speaker: null, activeSpeakers: new Set() }
+  1:  { name: 'CH 1 - Emergenza (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  2:  { name: 'CH 2 - Camionisti (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  3:  { name: 'CH 3 - Libero 3 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  4:  { name: 'CH 4 - Libero 4 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  5:  { name: 'CH 5 - Libero 5 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  6:  { name: 'CH 6 - Libero 6 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  7:  { name: 'CH 7 - Libero 7 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  8:  { name: 'CH 8 - Libero 8 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  9:  { name: 'CH 9 - Emergenza Nazionale (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  10: { name: 'CH 10 - Libero 10 (Simplex)', mode: 'simplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  11: { name: 'CH 11 - Gruppo A (Multiplex)', mode: 'multiplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  12: { name: 'CH 12 - Gruppo B (Multiplex)', mode: 'multiplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() },
+  13: { name: 'CH 13 - Gruppo C (Multiplex)', mode: 'multiplex', speaker: null, activeSpeakers: new Set(), listeners: new Set() }
 };
 
 function broadcastAllChannelsActivity() {
-  const activity = {};
+  const status = {};
   for (const id in channels) {
-    activity[id] = channels[id].activeSpeakers.size > 0;
+    status[id] = {
+      talking: channels[id].activeSpeakers.size > 0,
+      count: channels[id].listeners.size
+    };
   }
-  io.emit('all-channels-activity', activity);
+  io.emit('all-channels-activity', status);
 }
 
 io.on('connection', (socket) => {
   let currentChannel = null;
 
-  // Invia subito lo stato di attività di tutti i 13 canali
+  // Invia subito lo stato e il numero di utenti di tutti i 13 canali
   broadcastAllChannelsActivity();
 
   socket.on('join-channel', (channelId) => {
@@ -46,21 +49,25 @@ io.on('connection', (socket) => {
 
     if (currentChannel) {
       socket.leave(`ch-${currentChannel}`);
+      channels[currentChannel].listeners.delete(socket.id);
       channels[currentChannel].activeSpeakers.delete(socket.id);
       if (channels[currentChannel].speaker === socket.id) {
         channels[currentChannel].speaker = null;
         io.to(`ch-${currentChannel}`).emit('channel-status', { speaker: null });
       }
-      broadcastAllChannelsActivity();
     }
 
     currentChannel = channelId;
     socket.join(`ch-${channelId}`);
+    channels[channelId].listeners.add(socket.id);
+
     socket.emit('channel-info', {
       name: channels[channelId].name,
       mode: channels[channelId].mode,
       speaker: channels[channelId].speaker
     });
+
+    broadcastAllChannelsActivity();
   });
 
   socket.on('start-talking', () => {
@@ -102,6 +109,7 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     if (currentChannel) {
+      channels[currentChannel].listeners.delete(socket.id);
       channels[currentChannel].activeSpeakers.delete(socket.id);
       if (channels[currentChannel].speaker === socket.id) {
         channels[currentChannel].speaker = null;
