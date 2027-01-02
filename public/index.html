@@ -49,18 +49,25 @@
     .ch-box:hover { border-color: #0a0; }
     .ch-box .ch-num { font-size: 14px; font-weight: bold; color: #0f0; }
     .ch-box .ch-type { font-size: 10px; color: #888; margin-top: 2px; }
-    
-    /* Canale attualmente sintonizzato */
     .ch-box.selected { border-color: #0f0; background: #0d260d; }
-    
-    /* Canale illuminato quando qualcuno sta parlando */
     .ch-box.talking { background: #700; border-color: #f00; box-shadow: 0 0 12px #f00; }
     .ch-box.talking .ch-num { color: #fff; }
     .ch-box.talking .ch-type { color: #fcc; font-weight: bold; }
-
     .scanner-legend { margin-top: 14px; padding-top: 10px; border-top: 1px solid #333; font-size: 11px; color: #aaa; text-align: left; line-height: 1.5; }
     .dot-tx { display: inline-block; width: 8px; height: 8px; background: #f00; box-shadow: 0 0 5px #f00; border-radius: 50%; margin-right: 5px; }
     .dot-sel { display: inline-block; width: 8px; height: 8px; border: 1px solid #0f0; background: #0d260d; margin-right: 5px; }
+
+    /* Finestra Modale di Sicurezza LOCK */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); z-index: 999; justify-content: center; align-items: center; padding: 15px; box-sizing: border-box; }
+    .modal-box { background: #222; border: 3px solid #f44; border-radius: 10px; padding: 20px; width: 310px; text-align: center; box-shadow: 0 0 25px rgba(255, 0, 0, 0.5); }
+    .modal-title { color: #f44; font-size: 16px; font-weight: bold; margin-bottom: 10px; }
+    .modal-text { color: #ddd; font-size: 13px; line-height: 1.4; margin-bottom: 14px; }
+    .modal-timer { color: #ff0; font-size: 14px; font-weight: bold; margin-bottom: 16px; }
+    .modal-buttons { display: flex; gap: 10px; justify-content: center; }
+    .btn-confirm { flex: 1; padding: 10px; background: #900; color: #fff; border: 2px solid #f00; border-radius: 6px; font-family: monospace; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-confirm:hover { background: #c00; }
+    .btn-cancel { flex: 1; padding: 10px; background: #333; color: #0f0; border: 2px solid #0f0; border-radius: 6px; font-family: monospace; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-cancel:hover { background: #444; }
   </style>
 </head>
 <body>
@@ -84,7 +91,7 @@
           <option value="6">CH 6 - Simplex</option>
           <option value="7">CH 7 - Simplex</option>
           <option value="8">CH 8 - Simplex</option>
-          <option value="9">CH 9 - Simplex</option>
+          <option value="9">CH 9 - Emergenza (Simplex)</option>
           <option value="10">CH 10 - Simplex</option>
           <option value="11">CH 11 - Multiplex (Full Duplex)</option>
           <option value="12">CH 12 - Multiplex (Full Duplex)</option>
@@ -129,6 +136,19 @@
     </div>
   </div>
 
+  <!-- FINESTRA DI CONFERMA SICUREZZA LOCK -->
+  <div class="modal-overlay" id="confirm-modal">
+    <div class="modal-box">
+      <div class="modal-title">⚠️ SICUREZZA TX BLOCCATA</div>
+      <div class="modal-text">Vuoi davvero attivare la modalità <strong>LOCK (BLOCCO TX)</strong> per trasmettere in continuo?</div>
+      <div class="modal-timer">Annullamento automatico tra <span id="modal-countdown">10</span>s</div>
+      <div class="modal-buttons">
+        <button class="btn-cancel" id="btn-modal-no">NO, ANNULLA</button>
+        <button class="btn-confirm" id="btn-modal-yes">SÌ, CONFERMA</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
@@ -150,6 +170,13 @@
     const titleEl = document.getElementById('ch-title');
     const ledBar = document.getElementById('led-bar');
 
+    // Elementi modale di conferma
+    const confirmModal = document.getElementById('confirm-modal');
+    const modalCountdown = document.getElementById('modal-countdown');
+    const btnModalYes = document.getElementById('btn-modal-yes');
+    const btnModalNo = document.getElementById('btn-modal-no');
+    let confirmInterval = null;
+
     // Crea i 13 box nel pannello laterale
     const channelBoxes = {};
     for (let i = 1; i <= 13; i++) {
@@ -158,7 +185,6 @@
       const typeLabel = i <= 10 ? (i === 9 ? 'EMERG.' : 'SIMPLEX') : 'DUPLEX';
       box.innerHTML = `<div class="ch-num">CH ${i}</div><div class="ch-type">${typeLabel}</div>`;
       
-      // Permette di cambiare canale anche cliccando direttamente sul box
       box.addEventListener('click', () => {
         select.value = String(i);
         select.dispatchEvent(new Event('change'));
@@ -174,14 +200,9 @@
       }
     }
 
-    // Riceve dal server lo stato di attività (chi sta parlando) su tutti i 13 canali
     socket.on('all-channels-activity', (activity) => {
       for (const id in channelBoxes) {
-        if (activity[id]) {
-          channelBoxes[id].classList.add('talking');
-        } else {
-          channelBoxes[id].classList.remove('talking');
-        }
+        channelBoxes[id].classList.toggle('talking', Boolean(activity[id]));
       }
     });
 
@@ -278,9 +299,10 @@
       nextPlayTime += buffer.duration;
     });
 
-    lockToggle.addEventListener('change', () => {
-      if (isTransmitting) stopTx();
-      if (lockToggle.checked) {
+    // Funzioni per applicare lo stato visivo dello slider
+    function applyLockUI(isLocked) {
+      lockToggle.checked = isLocked;
+      if (isLocked) {
         lblHold.style.color = '#888';
         lblHold.classList.remove('label-active');
         lblLock.style.color = '#f44';
@@ -292,6 +314,48 @@
         lblLock.style.color = '#888';
         lblLock.classList.remove('label-lock-active');
         pttBtn.innerHTML = 'PREMI PER<br>PARLARE';
+      }
+    }
+
+    function openConfirmModal() {
+      let secondsLeft = 10;
+      modalCountdown.textContent = secondsLeft;
+      confirmModal.style.display = 'flex';
+
+      clearInterval(confirmInterval);
+      confirmInterval = setInterval(() => {
+        secondsLeft--;
+        modalCountdown.textContent = secondsLeft;
+        if (secondsLeft <= 0) {
+          cancelLockActivation();
+        }
+      }, 1000);
+    }
+
+    function cancelLockActivation() {
+      clearInterval(confirmInterval);
+      confirmModal.style.display = 'none';
+      applyLockUI(false);
+    }
+
+    function confirmLockActivation() {
+      clearInterval(confirmInterval);
+      confirmModal.style.display = 'none';
+      applyLockUI(true);
+    }
+
+    btnModalNo.addEventListener('click', cancelLockActivation);
+    btnModalYes.addEventListener('click', confirmLockActivation);
+
+    // Intercetta lo spostamento dello slider
+    lockToggle.addEventListener('change', () => {
+      if (isTransmitting) stopTx();
+      if (lockToggle.checked) {
+        // Riporta momentaneamente lo slider a sinistra finché l'utente non conferma
+        lockToggle.checked = false;
+        openConfirmModal();
+      } else {
+        applyLockUI(false);
       }
     });
 
@@ -373,6 +437,7 @@
   </script>
 </body>
 </html>
+
 
 
 
