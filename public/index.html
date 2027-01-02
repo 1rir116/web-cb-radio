@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>Web CB Radio - IU4DKN</title>
   <style>
     body { background: #1a1a1a; color: #0f0; font-family: monospace; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; box-sizing: border-box; }
@@ -43,7 +46,8 @@
 
     /* Pannello Scanner Canali Affiancato */
     .scanner-panel { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 18px; width: 245px; box-shadow: 0 10px 25px rgba(0,0,0,0.8); display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; }
-    .scanner-title { background: #0a1f0a; border: 2px solid #0f0; border-radius: 6px; padding: 10px; text-align: center; font-size: 14px; font-weight: bold; margin-bottom: 14px; }
+    .scanner-title { background: #0a1f0a; border: 2px solid #0f0; border-radius: 6px; padding: 8px 10px; font-size: 14px; font-weight: bold; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .refresh-btn { background: #111; color: #0f0; border: 1px solid #0f0; border-radius: 4px; padding: 2px 7px; font-family: monospace; font-size: 13px; cursor: pointer; }
     .channels-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .ch-box { background: #161616; border: 2px solid #444; border-radius: 6px; padding: 7px 6px; text-align: center; cursor: pointer; transition: all 0.15s; user-select: none; }
     .ch-box:hover { border-color: #0a0; }
@@ -55,7 +59,7 @@
     .ch-box.selected { border-color: #0f0; background: #0d260d; }
     
     /* Canale illuminato quando qualcuno sta parlando */
-    .ch-box.talking { background: #700; border-color: #f00; box-shadow: 0 0 12px #f00; }
+    .ch-box.talking { background: #700 !important; border-color: #f00 !important; box-shadow: 0 0 12px #f00; }
     .ch-box.talking .ch-num { color: #fff; }
     .ch-box.talking .ch-type { color: #fcc; font-weight: bold; }
     .ch-box.talking .ch-count { background: #400; color: #fff; border-color: #f88; }
@@ -133,13 +137,16 @@
     <!-- FINESTRA 2: SCANNER ATTIVITÀ CANALI -->
     <div class="scanner-panel" id="scanner-panel" style="display: none;">
       <div>
-        <div class="scanner-title">MONITOR CANALI</div>
+        <div class="scanner-title">
+          <span>MONITOR CANALI</span>
+          <button class="refresh-btn" id="hard-reload" title="Ricarica interfaccia">↻</button>
+        </div>
         <div class="channels-grid" id="channels-grid"></div>
       </div>
       <div class="scanner-legend">
         <div><span class="dot-tx"></span>Qualcuno sta parlando</div>
         <div><span class="dot-sel"></span>Canale selezionato</div>
-        <div>👥 Numero stazioni in ascolto</div>
+        <div>👥 Altri utenti in ascolto</div>
       </div>
     </div>
   </div>
@@ -178,14 +185,16 @@
     const titleEl = document.getElementById('ch-title');
     const ledBar = document.getElementById('led-bar');
 
-    // Elementi modale di conferma
+    document.getElementById('hard-reload').addEventListener('click', () => {
+      window.location.href = window.location.pathname + '?v=' + Date.now();
+    });
+
     const confirmModal = document.getElementById('confirm-modal');
     const modalCountdown = document.getElementById('modal-countdown');
     const btnModalYes = document.getElementById('btn-modal-yes');
     const btnModalNo = document.getElementById('btn-modal-no');
     let confirmInterval = null;
 
-    // Crea i 13 box nel pannello laterale con contatore utenti
     const channelBoxes = {};
     const channelCounters = {};
     for (let i = 1; i <= 13; i++) {
@@ -216,16 +225,30 @@
       }
     }
 
-    socket.on('all-channels-activity', (status) => {
+    let lastChannelsStatus = {};
+
+    function renderChannelsActivity() {
       for (const id in channelBoxes) {
-        const chData = status[id] || { talking: false, count: 0 };
-        channelBoxes[id].classList.toggle('talking', Boolean(chData.talking));
-        channelCounters[id].textContent = `👥 ${chData.count}`;
-        channelCounters[id].classList.toggle('has-users', chData.count > 0);
+        const chData = lastChannelsStatus[id];
+        const isTalking = (typeof chData === 'object' && chData !== null) ? (chData.talking === true) : (chData === true);
+        let userCount = (typeof chData === 'object' && chData !== null) ? Number(chData.count || 0) : 0;
+
+        // Esclude te stesso dal conteggio sul canale in cui sei sintonizzato
+        if (id === String(select.value) && userCount > 0) {
+          userCount -= 1;
+        }
+
+        channelBoxes[id].classList.toggle('talking', isTalking);
+        channelCounters[id].textContent = `👥 ${userCount}`;
+        channelCounters[id].classList.toggle('has-users', userCount > 0);
       }
+    }
+
+    socket.on('all-channels-activity', (status) => {
+      lastChannelsStatus = status;
+      renderChannelsActivity();
     });
 
-    // Genera i 15 LED del VU-Meter
     const leds = [];
     const totalLeds = 15;
     for (let i = 0; i < totalLeds; i++) {
@@ -318,7 +341,6 @@
       nextPlayTime += buffer.duration;
     });
 
-    // Funzioni per applicare lo stato visivo dello slider
     function applyLockUI(isLocked) {
       lockToggle.checked = isLocked;
       if (isLocked) {
@@ -366,7 +388,6 @@
     btnModalNo.addEventListener('click', cancelLockActivation);
     btnModalYes.addEventListener('click', confirmLockActivation);
 
-    // Intercetta lo spostamento dello slider
     lockToggle.addEventListener('change', () => {
       if (isTransmitting) stopTx();
       if (lockToggle.checked) {
@@ -380,6 +401,7 @@
     select.addEventListener('change', () => {
       if (isTransmitting) stopTx();
       highlightSelectedBox(select.value);
+      renderChannelsActivity();
       socket.emit('join-channel', select.value);
     });
 
@@ -455,6 +477,7 @@
   </script>
 </body>
 </html>
+
 
 
 
