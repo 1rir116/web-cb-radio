@@ -14,9 +14,18 @@
     
     /* Pannello Radio Principale */
     .radio { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 20px; width: 320px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.8); box-sizing: border-box; }
+    .radio.private-theme { border-color: #d97706; }
     .display { background: #0a1f0a; border: 2px solid #0f0; padding: 15px; border-radius: 6px; margin-bottom: 16px; }
-    select { width: 100%; padding: 10px; background: #111; color: #0f0; border: 1px solid #0f0; font-family: monospace; font-size: 16px; margin-bottom: 14px; }
+    .radio.private-theme .display { border-color: #f59e0b; background: #1f1605; color: #fbbf24; }
     
+    select { width: 100%; padding: 10px; background: #111; color: #0f0; border: 1px solid #0f0; font-family: monospace; font-size: 15px; margin-bottom: 14px; }
+    
+    /* Pulsanti Avvio (Pubblico e Privato) */
+    .power-btn { width: 100%; padding: 14px; background: #0a0; color: #000; border: none; border-radius: 6px; font-family: monospace; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 12px; }
+    .power-btn:hover { background: #0c0; }
+    .private-btn { width: 100%; padding: 13px; background: #222; color: #fbbf24; border: 2px solid #d97706; border-radius: 6px; font-family: monospace; font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 10px; }
+    .private-btn:hover { background: #332508; }
+
     /* Barra LED Picco di Modulazione (VU-Meter) */
     .vu-container { background: #111; border: 1px solid #444; border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; }
     .vu-header { display: flex; justify-content: space-between; font-size: 10px; color: #888; margin-bottom: 5px; letter-spacing: 0.5px; }
@@ -40,13 +49,19 @@
     .ptt { width: 140px; height: 140px; border-radius: 50%; background: #900; color: #fff; border: 6px solid #500; font-size: 18px; font-weight: bold; cursor: pointer; user-select: none; touch-action: manipulation; }
     .ptt:active, .ptt.tx { background: #f00; box-shadow: 0 0 20px #f00; }
     .ptt:disabled { background: #444; border-color: #333; color: #888; cursor: not-allowed; }
-    .power-btn { width: 100%; padding: 14px; background: #0a0; color: #000; border: none; border-radius: 6px; font-family: monospace; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 15px; }
     .status { font-size: 14px; margin-top: 8px; }
-    .credits { margin-top: 18px; font-size: 12px; color: #0a0; border-top: 1px solid #333; padding-top: 10px; }
+    
+    /* Tasto Uscita */
+    .exit-btn { width: 100%; margin-top: 16px; padding: 9px; background: #1a1a1a; color: #aaa; border: 1px solid #555; border-radius: 6px; font-family: monospace; font-size: 13px; cursor: pointer; }
+    .exit-btn:hover { background: #333; color: #fff; border-color: #888; }
+
+    .credits { margin-top: 14px; font-size: 12px; color: #0a0; border-top: 1px solid #333; padding-top: 10px; }
 
     /* Pannello Scanner Canali Affiancato */
     .scanner-panel { background: #2b2b2b; border: 4px solid #444; border-radius: 12px; padding: 18px; width: 245px; box-shadow: 0 10px 25px rgba(0,0,0,0.8); display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; }
+    .scanner-panel.private-theme { border-color: #d97706; }
     .scanner-title { background: #0a1f0a; border: 2px solid #0f0; border-radius: 6px; padding: 8px 10px; font-size: 14px; font-weight: bold; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .scanner-panel.private-theme .scanner-title { border-color: #f59e0b; background: #1f1605; color: #fbbf24; }
     .refresh-btn { background: #111; color: #0f0; border: 1px solid #0f0; border-radius: 4px; padding: 2px 7px; font-family: monospace; font-size: 13px; cursor: pointer; }
     .channels-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .ch-box { background: #161616; border: 2px solid #444; border-radius: 6px; padding: 7px 6px; text-align: center; cursor: pointer; transition: all 0.15s; user-select: none; }
@@ -68,46 +83,40 @@
     .dot-tx { display: inline-block; width: 8px; height: 8px; background: #f00; box-shadow: 0 0 5px #f00; border-radius: 50%; margin-right: 5px; }
     .dot-sel { display: inline-block; width: 8px; height: 8px; border: 1px solid #0f0; background: #0d260d; margin-right: 5px; }
 
-    /* Finestra Modale di Sicurezza LOCK */
+    /* Finestre Modali (Conferma LOCK e Password) */
     .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); z-index: 999; justify-content: center; align-items: center; padding: 15px; box-sizing: border-box; }
     .modal-box { background: #222; border: 3px solid #f44; border-radius: 10px; padding: 20px; width: 310px; text-align: center; box-shadow: 0 0 25px rgba(255, 0, 0, 0.5); }
+    .modal-box.pwd-box { border-color: #d97706; box-shadow: 0 0 25px rgba(217, 119, 6, 0.4); }
     .modal-title { color: #f44; font-size: 16px; font-weight: bold; margin-bottom: 10px; }
+    .modal-box.pwd-box .modal-title { color: #fbbf24; }
     .modal-text { color: #ddd; font-size: 13px; line-height: 1.4; margin-bottom: 14px; }
     .modal-timer { color: #ff0; font-size: 14px; font-weight: bold; margin-bottom: 16px; }
+    .pwd-input { width: 100%; padding: 10px; background: #111; color: #fbbf24; border: 2px solid #d97706; border-radius: 6px; font-family: monospace; font-size: 16px; text-align: center; margin-bottom: 10px; box-sizing: border-box; }
+    .pwd-error { color: #f44; font-size: 12px; min-height: 16px; margin-bottom: 10px; font-weight: bold; }
     .modal-buttons { display: flex; gap: 10px; justify-content: center; }
     .btn-confirm { flex: 1; padding: 10px; background: #900; color: #fff; border: 2px solid #f00; border-radius: 6px; font-family: monospace; font-size: 14px; font-weight: bold; cursor: pointer; }
-    .btn-confirm:hover { background: #c00; }
+    .btn-confirm-amber { flex: 1; padding: 10px; background: #b45309; color: #fff; border: 2px solid #f59e0b; border-radius: 6px; font-family: monospace; font-size: 14px; font-weight: bold; cursor: pointer; }
     .btn-cancel { flex: 1; padding: 10px; background: #333; color: #0f0; border: 2px solid #0f0; border-radius: 6px; font-family: monospace; font-size: 14px; font-weight: bold; cursor: pointer; }
-    .btn-cancel:hover { background: #444; }
   </style>
 </head>
 <body>
   <div class="station-wrapper">
     <!-- FINESTRA 1: APPARATO RADIO -->
-    <div class="radio">
+    <div class="radio" id="radio-box">
       <div class="display">
         <div id="ch-title">RADIO SPENTA</div>
-        <div class="status" id="status">PREMI ACCENDI PER INIZIARE</div>
+        <div class="status" id="status">SCEGLI MODALITÀ DI ACCESSO</div>
       </div>
 
-      <button id="power-btn" class="power-btn">⚡ ACCENDI RADIO</button>
+      <!-- SCHERMATA INIZIALE CON I DUE TASTI -->
+      <div id="start-buttons">
+        <button id="power-btn" class="power-btn">⚡ ACCENDI RADIO</button>
+        <button id="private-open-btn" class="private-btn">🔒 AREA RISERVATA</button>
+      </div>
 
+      <!-- CONTROLLI RADIO ATTIVI -->
       <div id="controls" style="display: none;">
-        <select id="channel-select">
-          <option value="1">CH 1 - Simplex</option>
-          <option value="2">CH 2 - Simplex</option>
-          <option value="3">CH 3 - Simplex</option>
-          <option value="4">CH 4 - Simplex</option>
-          <option value="5">CH 5 - Simplex</option>
-          <option value="6">CH 6 - Simplex</option>
-          <option value="7">CH 7 - Simplex</option>
-          <option value="8">CH 8 - Simplex</option>
-          <option value="9">CH 9 - Emergenza (Simplex)</option>
-          <option value="10">CH 10 - Simplex</option>
-          <option value="11">CH 11 - Multiplex (Full Duplex)</option>
-          <option value="12">CH 12 - Multiplex (Full Duplex)</option>
-          <option value="13">CH 13 - Multiplex (Full Duplex)</option>
-        </select>
+        <select id="channel-select"></select>
 
         <div class="vu-container">
           <div class="vu-header">
@@ -127,6 +136,8 @@
         </div>
 
         <button id="ptt-btn" class="ptt">PREMI PER<br>PARLARE</button>
+
+        <button id="exit-btn" class="exit-btn">🚪 ESCI / TORNA ALLA HOME</button>
       </div>
 
       <div class="credits">
@@ -138,7 +149,7 @@
     <div class="scanner-panel" id="scanner-panel" style="display: none;">
       <div>
         <div class="scanner-title">
-          <span>MONITOR CANALI</span>
+          <span id="scanner-header-text">MONITOR CANALI</span>
           <button class="refresh-btn" id="hard-reload" title="Ricarica interfaccia">↻</button>
         </div>
         <div class="channels-grid" id="channels-grid"></div>
@@ -147,6 +158,20 @@
         <div><span class="dot-tx"></span>Qualcuno sta parlando</div>
         <div><span class="dot-sel"></span>Canale selezionato</div>
         <div>👥 Altri utenti in ascolto</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FINESTRA PASSWORD AREA RISERVATA -->
+  <div class="modal-overlay" id="pwd-modal">
+    <div class="modal-box pwd-box">
+      <div class="modal-title">🔒 ACCESSO AREA RISERVATA</div>
+      <div class="modal-text">Inserisci la password per accedere ai <strong>5 canali Simplex</strong> e <strong>2 canali Duplex</strong> riservati.</div>
+      <input type="password" id="pwd-input" class="pwd-input" placeholder="Password..." autocomplete="off">
+      <div class="pwd-error" id="pwd-error"></div>
+      <div class="modal-buttons">
+        <button class="btn-cancel" id="btn-pwd-cancel">ANNULLA</button>
+        <button class="btn-confirm-amber" id="btn-pwd-submit">ENTRA</button>
       </div>
     </div>
   </div>
@@ -167,14 +192,21 @@
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
-    let audioCtx;
+    let audioCtx = null;
+    let micInitialized = false;
     let isTransmitting = false;
     let currentMode = 'simplex';
+    let currentZone = null;
     let nextPlayTime = 0;
 
+    const radioBox = document.getElementById('radio-box');
+    const startButtons = document.getElementById('start-buttons');
     const powerBtn = document.getElementById('power-btn');
+    const privateOpenBtn = document.getElementById('private-open-btn');
     const controls = document.getElementById('controls');
+    const exitBtn = document.getElementById('exit-btn');
     const scannerPanel = document.getElementById('scanner-panel');
+    const scannerHeaderText = document.getElementById('scanner-header-text');
     const channelsGrid = document.getElementById('channels-grid');
     const select = document.getElementById('channel-select');
     const lockToggle = document.getElementById('lock-mode');
@@ -185,38 +217,90 @@
     const titleEl = document.getElementById('ch-title');
     const ledBar = document.getElementById('led-bar');
 
-    document.getElementById('hard-reload').addEventListener('click', () => {
-      window.location.href = window.location.pathname + '?v=' + Date.now();
-    });
+    // Modale Password
+    const pwdModal = document.getElementById('pwd-modal');
+    const pwdInput = document.getElementById('pwd-input');
+    const pwdError = document.getElementById('pwd-error');
+    const btnPwdCancel = document.getElementById('btn-pwd-cancel');
+    const btnPwdSubmit = document.getElementById('btn-pwd-submit');
 
+    // Modale LOCK
     const confirmModal = document.getElementById('confirm-modal');
     const modalCountdown = document.getElementById('modal-countdown');
     const btnModalYes = document.getElementById('btn-modal-yes');
     const btnModalNo = document.getElementById('btn-modal-no');
     let confirmInterval = null;
 
-    const channelBoxes = {};
-    const channelCounters = {};
-    for (let i = 1; i <= 13; i++) {
-      const box = document.createElement('div');
-      box.className = 'ch-box' + (i === 1 ? ' selected' : '');
-      const typeLabel = i <= 10 ? (i === 9 ? 'EMERG.' : 'SIMPLEX') : 'DUPLEX';
-      box.innerHTML = `
-        <div class="ch-header">
-          <span class="ch-num">CH ${i}</span>
-          <span class="ch-count" id="cnt-${i}">👥 0</span>
-        </div>
-        <div class="ch-type">${typeLabel}</div>
-      `;
-      
-      box.addEventListener('click', () => {
-        select.value = String(i);
-        select.dispatchEvent(new Event('change'));
-      });
+    document.getElementById('hard-reload').addEventListener('click', () => {
+      window.location.href = window.location.pathname + '?v=' + Date.now();
+    });
 
-      channelsGrid.appendChild(box);
-      channelBoxes[i] = box;
-      channelCounters[i] = document.getElementById(`cnt-${i}`);
+    // Configurazione liste canali per le due aree
+    const zoneConfigs = {
+      public: [
+        { id: 1, opt: 'CH 1 - Simplex', short: 'CH 1', type: 'SIMPLEX' },
+        { id: 2, opt: 'CH 2 - Simplex', short: 'CH 2', type: 'SIMPLEX' },
+        { id: 3, opt: 'CH 3 - Simplex', short: 'CH 3', type: 'SIMPLEX' },
+        { id: 4, opt: 'CH 4 - Simplex', short: 'CH 4', type: 'SIMPLEX' },
+        { id: 5, opt: 'CH 5 - Simplex', short: 'CH 5', type: 'SIMPLEX' },
+        { id: 6, opt: 'CH 6 - Simplex', short: 'CH 6', type: 'SIMPLEX' },
+        { id: 7, opt: 'CH 7 - Simplex', short: 'CH 7', type: 'SIMPLEX' },
+        { id: 8, opt: 'CH 8 - Simplex', short: 'CH 8', type: 'SIMPLEX' },
+        { id: 9, opt: 'CH 9 - Emergenza (Simplex)', short: 'CH 9', type: 'EMERG.' },
+        { id: 10, opt: 'CH 10 - Simplex', short: 'CH 10', type: 'SIMPLEX' },
+        { id: 11, opt: 'CH 11 - Multiplex (Full Duplex)', short: 'CH 11', type: 'DUPLEX' },
+        { id: 12, opt: 'CH 12 - Multiplex (Full Duplex)', short: 'CH 12', type: 'DUPLEX' },
+        { id: 13, opt: 'CH 13 - Multiplex (Full Duplex)', short: 'CH 13', type: 'DUPLEX' }
+      ],
+      private: [
+        { id: 1, opt: 'PRIV 1 - Riservato 1 (Simplex)', short: 'PRIV 1', type: 'SIMPLEX' },
+        { id: 2, opt: 'PRIV 2 - Riservato 2 (Simplex)', short: 'PRIV 2', type: 'SIMPLEX' },
+        { id: 3, opt: 'PRIV 3 - Riservato 3 (Simplex)', short: 'PRIV 3', type: 'SIMPLEX' },
+        { id: 4, opt: 'PRIV 4 - Riservato 4 (Simplex)', short: 'PRIV 4', type: 'SIMPLEX' },
+        { id: 5, opt: 'PRIV 5 - Riservato 5 (Simplex)', short: 'PRIV 5', type: 'SIMPLEX' },
+        { id: 6, opt: 'PRIV 6 - Duplex 1 (Multiplex)', short: 'PRIV 6', type: 'DUPLEX' },
+        { id: 7, opt: 'PRIV 7 - Duplex 2 (Multiplex)', short: 'PRIV 7', type: 'DUPLEX' }
+      ]
+    };
+
+    let channelBoxes = {};
+    let channelCounters = {};
+    let lastChannelsStatus = {};
+
+    function buildChannelsUI(zone) {
+      select.innerHTML = '';
+      channelsGrid.innerHTML = '';
+      channelBoxes = {};
+      channelCounters = {};
+      lastChannelsStatus = {};
+
+      const list = zoneConfigs[zone];
+      list.forEach((ch, idx) => {
+        // Opzione nel menu a tendina
+        const option = document.createElement('option');
+        option.value = String(ch.id);
+        option.textContent = ch.opt;
+        select.appendChild(option);
+
+        // Box nello scanner laterale
+        const box = document.createElement('div');
+        box.className = 'ch-box' + (idx === 0 ? ' selected' : '');
+        box.innerHTML = `
+          <div class="ch-header">
+            <span class="ch-num">${ch.short}</span>
+            <span class="ch-count" id="cnt-${ch.id}">👥 0</span>
+          </div>
+          <div class="ch-type">${ch.type}</div>
+        `;
+        box.addEventListener('click', () => {
+          select.value = String(ch.id);
+          select.dispatchEvent(new Event('change'));
+        });
+
+        channelsGrid.appendChild(box);
+        channelBoxes[ch.id] = box;
+        channelCounters[ch.id] = document.getElementById(`cnt-${ch.id}`);
+      });
     }
 
     function highlightSelectedBox(chId) {
@@ -225,15 +309,12 @@
       }
     }
 
-    let lastChannelsStatus = {};
-
     function renderChannelsActivity() {
       for (const id in channelBoxes) {
         const chData = lastChannelsStatus[id];
         const isTalking = (typeof chData === 'object' && chData !== null) ? (chData.talking === true) : (chData === true);
         let userCount = (typeof chData === 'object' && chData !== null) ? Number(chData.count || 0) : 0;
 
-        // Esclude te stesso dal conteggio sul canale in cui sei sintonizzato
         if (id === String(select.value) && userCount > 0) {
           userCount -= 1;
         }
@@ -249,6 +330,7 @@
       renderChannelsActivity();
     });
 
+    // Genera i 15 LED del VU-Meter
     const leds = [];
     const totalLeds = 15;
     for (let i = 0; i < totalLeds; i++) {
@@ -278,7 +360,12 @@
       }, 180);
     }
 
-    powerBtn.addEventListener('click', async () => {
+    // Inizializzazione microfono e audio (eseguita una sola volta al primo avvio)
+    async function ensureAudioReady() {
+      if (micInitialized) {
+        if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
+        return true;
+      }
       try {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
         if (audioCtx.state === 'suspended') await audioCtx.resume();
@@ -306,18 +393,90 @@
 
         source.connect(processor);
         processor.connect(audioCtx.destination);
-
-        powerBtn.style.display = 'none';
-        controls.style.display = 'block';
-        scannerPanel.style.display = 'flex';
-        socket.emit('join-channel', select.value);
+        micInitialized = true;
+        return true;
       } catch (err) {
         alert('Errore microfono: verifica i permessi del browser.');
+        return false;
       }
+    }
+
+    // Pulsante 1: Accesso libero alla radio pubblica
+    powerBtn.addEventListener('click', async () => {
+      const ok = await ensureAudioReady();
+      if (!ok) return;
+      socket.emit('enter-public');
+    });
+
+    // Pulsante 2: Apertura finestra password area riservata
+    privateOpenBtn.addEventListener('click', () => {
+      pwdInput.value = '';
+      pwdError.textContent = '';
+      pwdModal.style.display = 'flex';
+      setTimeout(() => pwdInput.focus(), 50);
+    });
+
+    btnPwdCancel.addEventListener('click', () => {
+      pwdModal.style.display = 'none';
+    });
+
+    async function submitPrivatePassword() {
+      const pwd = pwdInput.value;
+      if (!pwd) {
+        pwdError.textContent = 'Inserisci una password.';
+        return;
+      }
+      const ok = await ensureAudioReady();
+      if (!ok) return;
+      socket.emit('enter-private', pwd);
+    }
+
+    btnPwdSubmit.addEventListener('click', submitPrivatePassword);
+    pwdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitPrivatePassword();
+    });
+
+    socket.on('auth-error', (msg) => {
+      pwdError.textContent = msg;
+      pwdInput.select();
+    });
+
+    // Ingresso confermato nella zona (pubblica o privata)
+    socket.on('zone-entered', ({ zone }) => {
+      currentZone = zone;
+      pwdModal.style.display = 'none';
+      startButtons.style.display = 'none';
+      controls.style.display = 'block';
+      scannerPanel.style.display = 'flex';
+
+      const isPrivate = (zone === 'private');
+      radioBox.classList.toggle('private-theme', isPrivate);
+      scannerPanel.classList.toggle('private-theme', isPrivate);
+      scannerHeaderText.textContent = isPrivate ? 'MONITOR RISERVATO' : 'MONITOR CANALI';
+
+      applyLockUI(false);
+      buildChannelsUI(zone);
+      socket.emit('join-channel', '1');
+    });
+
+    // Pulsante Esci -> Ritorna alla schermata iniziale con i due tasti
+    exitBtn.addEventListener('click', () => {
+      if (isTransmitting) stopTx();
+      cancelLockActivation();
+      socket.emit('leave-zone');
+      currentZone = null;
+
+      controls.style.display = 'none';
+      scannerPanel.style.display = 'none';
+      startButtons.style.display = 'block';
+      radioBox.classList.remove('private-theme');
+      scannerPanel.classList.remove('private-theme');
+      titleEl.textContent = 'RADIO SPENTA';
+      statusEl.textContent = 'SCEGLI MODALITÀ DI ACCESSO';
     });
 
     socket.on('audio-data', (arrayBuffer) => {
-      if (!audioCtx) return;
+      if (!audioCtx || !currentZone) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
 
       const pcm16 = new Int16Array(arrayBuffer);
@@ -477,6 +636,7 @@
   </script>
 </body>
 </html>
+
 
 
 
